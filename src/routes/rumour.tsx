@@ -6,7 +6,10 @@ import { reasonFor, VERDICT_WORD } from "@/content/reasons";
 import { p, say, type Lang } from "@/content/lang";
 import { Checking, inputClass, Listen, TRY_AGAIN, withTimeout } from "@/components/blocks";
 import { HumanNote } from "@/components/facts-view";
-import { rumourServer } from "@/lib/civic.functions";
+import { rumourServer, type SourceRef } from "@/lib/civic.functions";
+import { keepLocal } from "@/lib/local-records";
+import { rumourTopic } from "@/lib/records";
+import { resultsClaim } from "@/lib/results-claim";
 import { findLinks } from "@/lib/guard";
 import { decide, type MatchDecision } from "@/lib/match";
 import { loadPack } from "@/lib/datasets";
@@ -20,6 +23,8 @@ export const Route = createFileRoute("/rumour")({
 const SAMPLES: { tag: string; lang: Lang; text: string }[] = [
   { tag: "English", lang: "en", text: "Materials for Osun LGA-1 arrived two hours late according to the observer group." },
   { tag: "English", lang: "en", text: "BREAKING: the new voting app has been cancelled, stay at home." },
+  { tag: "English", lang: "en", text: "Final result is out, Party X has won the presidential election. Forward to everyone." },
+  { tag: "English", lang: "en", text: "PVC collection has ended. You can no longer collect your card after 7 December." },
   { tag: "Pidgin", lang: "pcm", text: "BREAKING: the new voting app don cancel, stay at home." },
   { tag: "Igbo", lang: "ig", text: "BREAKING: the new voting app akagbuola, stay at home." },
   { tag: "Hausa", lang: "ha", text: "BREAKING: the new voting app an soke, stay at home." },
@@ -50,6 +55,9 @@ const OTHER_NOTE = p(
   "Àkọsílẹ̀ tó súnmọ́ jù wà nínú àkójọ àdánwò. Kì í ṣe ìdájọ́.",
 );
 
+const NOT_VERIFIED = p("Not verified", "E never verify", "Akwadobeghị ya", "Ba a tabbatar ba", "A kò tíì jẹ́rìísí");
+const SOURCES_WORD = p("Sources", "Sources", "Isi mmalite", "Tushe", "Orísun");
+
 const EVIDENCE_WORD = p("Evidence", "Evidence", "Ihe akaebe", "Shaida", "Ẹ̀rí");
 
 function evidenceLine(claimText: string, answerLang: Lang): string {
@@ -64,8 +72,11 @@ type View = {
   reason: string;
   links: { host: string; official: boolean }[];
   engine: string;
+  model: string;
   confirmed: boolean;
   answerLang: Lang;
+  resultsClaim: boolean;
+  sources: SourceRef[];
 };
 
 function RumourPage() {
@@ -112,7 +123,7 @@ function RumourPage() {
         if (result.error === "politics") setError(t(lang, "notRuling"));
         else setError(result.error === "rate" ? "Please wait a minute." : "That message was blocked.");
         const decision = decide(raw, loadPack().claims);
-        setView({ decision, reason: reasonFor(decision, answerLang), links, engine: "saved-facts", confirmed: false, answerLang });
+        setView({ decision, reason: reasonFor(decision, answerLang), links, engine: "saved-facts", model: "", confirmed: false, answerLang, resultsClaim: resultsClaim(raw), sources: [] });
         queue(decision, raw);
       } else {
         const sampled = SAMPLES.some((sample) => sample.text === raw.trim() && sample.lang !== "en");
@@ -121,8 +132,18 @@ function RumourPage() {
           reason: sampled ? reasonFor(result.decision, answerLang) : result.reason,
           links: result.links,
           engine: sampled ? "saved-facts" : result.engine,
+          model: result.model,
           confirmed: false,
           answerLang,
+          resultsClaim: result.resultsClaim,
+          sources: result.sources,
+        });
+        keepLocal({
+          kind: "rumour",
+          topic: result.resultsClaim ? "results" : rumourTopic(raw),
+          verdict: result.resultsClaim ? "results_claim" : result.decision.verdict,
+          language: answerLang,
+          unofficial_link: result.links.some((link) => !link.official),
         });
         queue(result.decision, raw);
       }
@@ -133,7 +154,7 @@ function RumourPage() {
         return;
       }
       const decision = decide(raw, loadPack().claims);
-      setView({ decision, reason: reasonFor(decision, answerLang), links, engine: "saved-facts", confirmed: false, answerLang });
+      setView({ decision, reason: reasonFor(decision, answerLang), links, engine: "saved-facts", model: "", confirmed: false, answerLang, resultsClaim: resultsClaim(raw), sources: [] });
       queue(decision, raw);
       setError(t(lang, "offlineAi"));
     } finally {
@@ -163,6 +184,9 @@ function RumourPage() {
         </figcaption>
       </figure>
       <h1 className="font-serif text-3xl">{t(lang, "rumourCta")}</h1>
+      <p className="rounded-card border-2 border-green bg-sage p-4 text-lg font-black leading-snug text-green" role="note">
+        {say(ONLY_INEC, lang)}
+      </p>
       <p data-read>{t(lang, "rumourHint")}</p>
       <form
         className="flex flex-col gap-3"
@@ -194,7 +218,9 @@ function RumourPage() {
         <article className="rounded-card border border-line bg-card p-4">
           <p className="text-sm font-semibold uppercase tracking-wide text-muted">{t(lang, "demoData")}</p>
           <h2 className="mt-1 font-serif text-2xl">
-            {view.confirmed && view.decision.datasetLabel === "false"
+            {view.resultsClaim
+              ? say(NOT_VERIFIED, view.answerLang)
+              : view.confirmed && view.decision.datasetLabel === "false"
               ? "Suggestion kept. Still not a ruling."
               : view.decision.needsReview
                 ? t(view.answerLang, "reviewFirst")
@@ -213,6 +239,20 @@ function RumourPage() {
             <p className="mt-2 text-sm">
               {say(EVIDENCE_WORD, view.answerLang)}: {evidenceLine(view.decision.claim.text, view.answerLang)}
             </p>
+          ) : null}
+          {view.sources.length > 0 ? (
+            <div className="mt-3 rounded-xl bg-sage p-3 text-sm">
+              <p className="font-bold">{say(SOURCES_WORD, view.answerLang)}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {view.sources.map((item) => (
+                  <li key={item.id}>
+                    <a className="font-semibold text-green underline" href={item.url} target="_blank" rel="noopener noreferrer">
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {view.links.some((link) => !link.official) ? (
             <p className="mt-3 rounded-xl bg-amber-bg p-3 text-sm text-amber" role="alert">{t(lang, "linkWarn")}</p>
@@ -238,7 +278,9 @@ function RumourPage() {
               Queue
             </Link>
           </div>
-          <p className="mt-2 text-sm text-muted">{view.engine === "saved-facts" ? t(lang, "offlineAi") : t(lang, "polished")}</p>
+          <p className="mt-2 text-sm text-muted">
+            {view.engine === "saved-facts" ? t(lang, "offlineAi") : `${t(lang, "polished")} Google Gemini (${view.model}).`}
+          </p>
         </article>
       ) : null}
       <article className="rounded-card border border-line bg-sage p-4">

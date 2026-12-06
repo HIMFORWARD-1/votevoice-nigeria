@@ -31,6 +31,7 @@ export type CleanResult =
 const MAX = 500;
 
 export function cleanMessage(raw: string, opts?: { allowLinks?: boolean }): CleanResult {
+  // eslint-disable-next-line no-control-regex -- strip NUL bytes from pasted text
   const trimmed = raw.replace(/\u0000/g, "").trim();
   if (trimmed.length > MAX) return { ok: false, error: "too_long" };
   if (/<\s*script|<\/\s*script|javascript:|data:text\/html|onerror\s*=|onload\s*=|<\s*iframe|<\s*object/i.test(trimmed)) {

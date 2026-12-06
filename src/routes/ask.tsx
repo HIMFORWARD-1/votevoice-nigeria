@@ -4,7 +4,8 @@ import { answerFromFacts } from "@/content/facts";
 import { t } from "@/content/ui";
 import { Checking, inputClass, Listen, TRY_AGAIN, useMic, withTimeout } from "@/components/blocks";
 import { HumanNote } from "@/components/facts-view";
-import { askServer } from "@/lib/civic.functions";
+import { askServer, type SourceRef } from "@/lib/civic.functions";
+import { keepLocal } from "@/lib/local-records";
 import { loadPack } from "@/lib/datasets";
 import { useA11y, useMemory } from "@/lib/prefs";
 
@@ -26,6 +27,8 @@ function AskPage() {
   const [answer, setAnswer] = useState("");
   const [source, setSource] = useState("");
   const [engine, setEngine] = useState("");
+  const [model, setModel] = useState("");
+  const [sources, setSources] = useState<SourceRef[]>([]);
   const [thanks, setThanks] = useState(false);
   const [hearing, setHearing] = useState(false);
   const mic = useMic(setText, lang, setHearing);
@@ -42,11 +45,16 @@ function AskPage() {
         setAnswer(local.text);
         setSource("");
         setEngine("saved");
+        setModel("");
+        setSources([]);
         setError(result.error === "rate" ? "Please wait a minute and try again." : "That message was blocked. Try a short question with no links.");
       } else {
         setAnswer(result.text);
         setSource(result.source);
         setEngine(result.engine);
+        setModel(result.model);
+        setSources(result.sources);
+        keepLocal({ kind: "event", event: result.abstained && result.topic === "gap" ? "ask_gap" : "ask", language: lang, topic: result.topic });
         if (result.abstained) {
           update((current) => ({
             ...current,
@@ -64,6 +72,8 @@ function AskPage() {
       setAnswer(local.text);
       setSource("");
       setEngine("saved");
+      setModel("");
+      setSources([]);
       setError(t(lang, "offlineAi"));
     } finally {
       setPending(false);
@@ -118,8 +128,24 @@ function AskPage() {
       {answer ? (
         <article className="rounded-card border border-line bg-card p-4">
           <p className="leading-relaxed whitespace-pre-wrap">{answer}</p>
+          {sources.length > 0 ? (
+            <div className="mt-3 rounded-xl bg-sage p-3 text-sm">
+              <p className="font-bold">Sources</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {sources.map((item) => (
+                  <li key={item.id}>
+                    <a className="font-semibold text-green underline" href={item.url} target="_blank" rel="noopener noreferrer">
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {source ? <p className="mt-3 text-sm text-muted">{source}</p> : null}
-          <p className="mt-1 text-sm text-muted">{engine === "saved" || engine === "saved-facts" ? t(lang, "offlineAi") : t(lang, "polished")}</p>
+          <p className="mt-1 text-sm text-muted">
+            {engine === "saved" || engine === "saved-facts" ? t(lang, "offlineAi") : `${t(lang, "polished")} Google Gemini (${model}).`}
+          </p>
           <p className="mt-2 text-sm">{t(lang, "notRuling")}</p>
           <Listen text={answer} lang={lang} />
           <div className="mt-3 flex flex-wrap gap-2">

@@ -8,15 +8,11 @@ import { loadPack } from "@/lib/datasets";
 import { stripIdentifiers } from "@/lib/guard";
 import { t } from "@/content/ui";
 import { useA11y, useMemory } from "@/lib/prefs";
+import { saveRecord } from "@/lib/local-records";
+import { INCIDENT_LABELS, INCIDENT_TYPES, STATES } from "@/lib/records";
 
-const CATS = [
-  ["late_materials", "Late materials"],
-  ["bvas_not_working", "BVAS not working"],
-  ["vote_buying", "Vote buying"],
-  ["violence", "Violence"],
-  ["intimidation", "Intimidation"],
-  ["other", "Other"],
-] as const;
+const CATS = INCIDENT_TYPES.map((id) => [id, INCIDENT_LABELS[id]] as const);
+type Cat = (typeof INCIDENT_TYPES)[number];
 
 export const Route = createFileRoute("/incidents")({
   head: () => ({ meta: [{ title: "Report an incident | VoteVoice Nigeria" }] }),
@@ -26,10 +22,10 @@ export const Route = createFileRoute("/incidents")({
 function IncidentPage() {
   const [prefs] = useA11y();
   const [memory, update] = useMemory();
-  const [category, setCategory] = useState<(typeof CATS)[number][0]>("late_materials");
+  const [category, setCategory] = useState<Cat>("late_materials");
   const [state, setState] = useState("");
   const [lga, setLga] = useState("");
-  const [pu, setPu] = useState("");
+  const [sample, setSample] = useState(false);
   const [time, setTime] = useState("");
   const [description, setDescription] = useState("");
   const [photoNote, setPhotoNote] = useState("");
@@ -44,9 +40,28 @@ function IncidentPage() {
   const bars = [...counts.entries()].filter(([, n]) => n >= 5).sort((a, b) => b[1] - a[1]);
   const max = bars[0]?.[1] ?? 1;
 
-  function save(next: { category: (typeof CATS)[number][0]; state: string; lga: string; pu: string; time: string; description: string; hasPhoto: boolean }) {
+  function save(next: { category: Cat; state: string; lga: string; time: string; description: string; hasPhoto: boolean }) {
     const clean = stripIdentifiers(next.description);
-    if (clean.length < 2 || !next.state.trim()) return;
+    if (!next.state.trim()) {
+      setPhotoNote("Please choose a state.");
+      return;
+    }
+    const hour = next.time ? new Date(next.time).getHours() : null;
+    void saveRecord({
+      kind: "incident",
+      category: next.category,
+      state: next.state,
+      lga: next.lga,
+      hour: hour != null && Number.isFinite(hour) ? hour : null,
+      has_photo: next.hasPhoto,
+      is_sample: sample,
+    }).then((where) =>
+      setPhotoNote(
+        where === "database"
+          ? "Saved. The category, state, LGA and hour were added to the shared anonymous counts. Your note and photo stay on this phone. Unverified citizen report – not an official finding."
+          : "Saved on this phone. Unverified citizen report – not an official finding.",
+      ),
+    );
     update((current) => ({
       ...current,
       incidents: [
@@ -55,7 +70,7 @@ function IncidentPage() {
           category: next.category,
           state: next.state.trim().slice(0, 40),
           lga: next.lga.trim().slice(0, 40),
-          pu: next.pu.trim().slice(0, 40),
+          pu: "",
           time: next.time.slice(0, 40),
           description: clean,
           hasPhoto: next.hasPhoto,
@@ -66,15 +81,15 @@ function IncidentPage() {
     }));
     setDescription("");
     setPreview("");
-    setPhotoNote("Saved on this phone only. Unverified citizen report – not an official finding.");
+    setSample(false);
   }
 
   function trySample() {
     setCategory("late_materials");
     setState("Plateau");
-    setLga("Plateau LGA-1");
-    setPu("SIM-00001");
-    setTime("2030-01-08T09:30");
+    setLga("Jos North");
+    setSample(true);
+    setTime("2027-01-16T09:30");
     setDescription("Practice note. Materials arrived late at the unit. This is not a real report and it is not sent anywhere.");
     setPhotoNote("");
   }
@@ -113,22 +128,30 @@ function IncidentPage() {
         className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          save({ category, state, lga, pu, time, description, hasPhoto: Boolean(preview) });
+          save({ category, state, lga, time, description, hasPhoto: Boolean(preview) });
         }}
       >
         <label className="flex flex-col gap-1 font-semibold">
           Category
-          <select className={inputClass} value={category} onChange={(event) => setCategory(event.target.value as (typeof CATS)[number][0])}>
+          <select className={inputClass} value={category} onChange={(event) => setCategory(event.target.value as Cat)}>
             {CATS.map(([id, label]) => (
               <option key={id} value={id}>{label}</option>
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 font-semibold">State<input className={inputClass} value={state} onChange={(event) => setState(event.target.value)} /></label>
-        <label className="flex flex-col gap-1 font-semibold">LGA<input className={inputClass} value={lga} onChange={(event) => setLga(event.target.value)} /></label>
-        <label className="flex flex-col gap-1 font-semibold">Polling unit or area (optional)<input className={inputClass} value={pu} onChange={(event) => setPu(event.target.value)} /></label>
+        <label className="flex flex-col gap-1 font-semibold">
+          State
+          <select className={inputClass} value={state} required onChange={(event) => setState(event.target.value)}>
+            <option value="">Choose a state</option>
+            {STATES.map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 font-semibold">LGA (optional)<input className={inputClass} value={lga} maxLength={60} onChange={(event) => setLga(event.target.value)} /></label>
+        <p className="text-sm leading-snug text-muted">We keep only the state and LGA. Do not type a polling unit code, a name, a phone number, a VIN or a PVC number.</p>
         <label className="flex flex-col gap-1 font-semibold">Time<input className={inputClass} type="datetime-local" value={time} onChange={(event) => setTime(event.target.value)} /></label>
-        <label className="flex flex-col gap-1 font-semibold">What you saw<textarea className={`${inputClass} min-h-24`} value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} /></label>
+        <label className="flex flex-col gap-1 font-semibold">What you saw (stays on this phone)<textarea className={`${inputClass} min-h-24`} value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} /></label>
         <label className="flex flex-col gap-1 font-semibold">
           Optional photo
           <input className="text-sm" type="file" accept="image/*" aria-label="Optional photo" onChange={(event) => void onPhoto(event.target.files?.[0])} />
@@ -136,7 +159,7 @@ function IncidentPage() {
         <p className="text-sm font-semibold leading-snug">Photos stay on this phone and are redrawn to strip GPS and location data. They are not uploaded.</p>
         {preview ? <img src={preview} alt="Redrawn photo without location data" className="art max-h-48 rounded-xl object-contain" /> : null}
         {photoNote ? <p className="text-sm">{photoNote}</p> : null}
-        <button type="submit" className="min-h-11 rounded-full bg-green font-semibold text-on-green">Save on this phone</button>
+        <button type="submit" className="min-h-11 rounded-full bg-green font-semibold text-on-green">Save report</button>
       </form>
       <OfficialReport lang={prefs.lang} />
       <h2 className="font-serif text-2xl">On this device</h2>
@@ -144,7 +167,7 @@ function IncidentPage() {
       {memory.incidents.map((item) => (
         <article key={item.id} className="rounded-card border border-line bg-card p-3 text-sm">
           <p className="font-semibold">Unverified citizen report – not an official finding.</p>
-          <p className="mt-1">{item.category.replaceAll("_", " ")} · {item.state} · {item.lga} · {item.time || item.at.slice(0, 16)}</p>
+          <p className="mt-1">{item.category.replaceAll("_", " ")} · {item.state}{item.lga ? ` · ${item.lga}` : ""} · {item.time || item.at.slice(0, 16)}</p>
           <p className="mt-1">{item.description}</p>
         </article>
       ))}

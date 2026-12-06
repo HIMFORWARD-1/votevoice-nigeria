@@ -44,14 +44,15 @@ export function Listen({ text, lang, clip }: { text: string; lang: Lang; clip?: 
   const [on, setOn] = useState(false);
   const ref = useRef<HTMLAudioElement | null>(null);
   const spoken = lang === "en" || lang === "pcm";
-  const src = spoken && clip ? CLIPS[clip]?.[lang] : undefined;
+  // Recorded clips (Igbo and Hausa) play for their own language; English and Pidgin use the phone's voice.
+  const src = clip ? CLIPS[clip]?.[lang] : undefined;
 
   useEffect(() => {
     setOn(false);
     ref.current?.pause();
   }, [src, lang]);
 
-  if (!spoken) {
+  if (!spoken && !src) {
     return <p className="mt-3 text-base font-semibold text-muted">Voice coming soon</p>;
   }
 

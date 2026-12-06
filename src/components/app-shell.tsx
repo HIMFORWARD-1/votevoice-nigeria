@@ -114,6 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {t(lang, "footer")} <Link className="font-semibold text-green" to="/judges">{t(lang, "forJudges")}</Link>
         </p>
         <p>{t(lang, "independent")}</p>
+        <p className="font-semibold text-ink">© 2026 HIMForward · Created by Ugwu Tochi Peace. All rights reserved.</p>
       </footer>
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card" aria-label="Primary">
         <ul className="mx-auto flex max-w-[1100px]">

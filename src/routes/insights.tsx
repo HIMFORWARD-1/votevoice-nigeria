@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Area, AreaChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ValueBars } from "@/components/charts";
+import { CsvAnalyser } from "@/components/csv-analyser";
+import { LiveInsights } from "@/components/insights-live";
+import type { LiveStats } from "@/lib/records";
 import { buildInsights, insightNumbers, type Filters } from "@/lib/analytics";
 import { briefServer } from "@/lib/civic.functions";
 import { loadPack } from "@/lib/datasets";
@@ -22,6 +26,7 @@ function InsightsPage() {
   const [ready, setReady] = useState(false);
   const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState<LiveStats | null>(null);
   const pack = useMemo(() => loadPack(), []);
   useEffect(() => setReady(true), []);
 
@@ -90,11 +95,14 @@ function InsightsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <DemoBanner />
       <h1 className="font-serif text-3xl">Insights</h1>
       <p data-read>
-        Journalists, observers, voter-education teams and researchers can use these counts to see which rumours are spreading, which states attract incident notes, which languages people use, and which questions still have no answer in the starter file. The figures are synthetic. They are not a result and not a finding about a real election.
+        Journalists, observers, voter-education teams and researchers can use these counts to see which rumours are spreading, which states attract incident reports, how many result sheets pass their checks, which languages people use, and which questions still have no answer. Live data comes from real anonymous records. The starter-pack section below uses synthetic data. Nothing here is a result or an official finding.
       </p>
+      <LiveInsights onStats={setLive} />
+      <CsvAnalyser />
+      <h2 className="mt-4 font-serif text-2xl">Starter pack analysis (synthetic)</h2>
+      <DemoBanner />
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-sage px-3 py-1 text-sm font-bold">Dataset overview</span>
         <p className="text-sm font-semibold">Total simulated records: {totalRecords.toLocaleString("en-US")} (no personal data)</p>
@@ -123,8 +131,8 @@ function InsightsPage() {
         {ready && querySeries.length > 0 ? (
           <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={querySeries}>
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-              <YAxis width={32} allowDecimals={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} label={{ value: "Day (assigned)", position: "insideBottom", offset: -4, fontSize: 12, fontWeight: 700 }} height={40} />
+              <YAxis width={44} allowDecimals={false} label={{ value: "Queries", angle: -90, position: "insideLeft", fontSize: 12, fontWeight: 700 }} />
               <Tooltip />
               <Area type="monotone" dataKey="count" name="Queries" stroke="var(--color-green)" fill="var(--color-green)" fillOpacity={0.28} strokeWidth={2} dot={{ r: 4, fill: "var(--color-green)" }} />
             </AreaChart>
@@ -135,23 +143,23 @@ function InsightsPage() {
         <p className="mt-2 text-sm italic leading-relaxed text-muted">Synthetic demo data. All timelines and trends are simulated to protect voter privacy and avoid live data tracking. The starter file has no real dates, so these days are assigned.</p>
       </Panel>
       <Panel title="Top topics">
-        <Bars rows={model.topics.slice(0, 10)} ready={ready} />
+        <ValueBars rows={model.topics.slice(0, 10)} ready={ready} xTitle="Number of claims" yTitle="Topic" note="Counts synthetic rumour claims in the filter, by topic. Groups under 5 are hidden." />
       </Panel>
       <Panel title="Rumours by state">
-        <Bars rows={model.byState} ready={ready} />
+        <ValueBars rows={model.byState} ready={ready} xTitle="Number of claims" yTitle="State" note="Counts synthetic rumour claims by the state they mention. Groups under 5 are hidden." />
       </Panel>
       <Panel title="Language">
-        <Bars rows={model.languages} ready={ready} />
+        <ValueBars rows={model.languages} ready={ready} xTitle="Number of claims" yTitle="Language" note="Counts synthetic claims by the language field in the starter file." />
       </Panel>
       <Panel title="Incident notes by state">
-        <Bars rows={model.incidentsByState} ready={ready} />
+        <ValueBars rows={model.incidentsByState} ready={ready} xTitle="Number of reports" yTitle="State" note="Counts synthetic incident reports by state, plus any report saved on this phone." />
         <p className="mt-2 text-sm text-muted">Starter groups under 5 stay hidden. A note saved on this phone is added at once, including a state that was not in the starter list.</p>
       </Panel>
       <Panel title="Incident notes by category">
-        <Bars rows={model.incidents} ready={ready} />
+        <ValueBars rows={model.incidents} ready={ready} xTitle="Number of reports" yTitle="Category" note="Counts synthetic incident reports by category." />
       </Panel>
       <Panel title="Dataset labels, not rulings">
-        <Bars rows={model.outcomes} ready={ready} />
+        <ValueBars rows={model.outcomes} ready={ready} xTitle="Number of claims" yTitle="Dataset label" note="Labels written inside the synthetic file, not rulings by this app." />
         <p className="text-sm text-muted">Matches, does not match, misleading, and not sure are labels inside the synthetic file.</p>
       </Panel>
       <Panel title="Hot spots">
@@ -186,7 +194,10 @@ function InsightsPage() {
           disabled={busy}
           onClick={() => {
             setBusy(true);
-            void briefServer({ data: { numbers: insightNumbers(model), company: "" } })
+            const liveLine = live
+              ? `\nLIVE COUNTS (${live.source === "database" ? "shared database" : "this device"}): incidents ${live.totals.incidents}, sheets checked ${live.totals.sheets}, rumours checked ${live.totals.rumours}, questions ${live.totals.questions}, unanswered ${live.totals.gaps}. Incident types: ${live.incidentsByType.map((r) => `${r.key} ${r.count}`).join(", ") || "none"}. Rumour topics: ${live.rumourTopics.map((r) => `${r.key} ${r.count}`).join(", ") || "none"}. Sheet outcomes: ${live.sheetOutcomes.map((r) => `${r.key} ${r.count}`).join(", ") || "none"}.`
+              : "";
+            void briefServer({ data: { numbers: `SYNTHETIC STARTER PACK:\n${insightNumbers(model)}${liveLine}`, company: "" } })
               .then((result) => setBrief(result.ok ? result.text : "The brief could not be written. Use the charts."))
               .catch(() => setBrief("AI-generated summary, review before use. The server was unavailable."))
               .finally(() => setBusy(false));
@@ -238,19 +249,5 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
       <h2 className="font-serif text-xl">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
-  );
-}
-
-function Bars({ rows, ready }: { rows: { key: string; count: number }[]; ready: boolean }) {
-  if (!ready || rows.length === 0) return <p className="text-sm text-muted">Nothing to show for this filter.</p>;
-  return (
-    <ResponsiveContainer width="100%" height={Math.max(140, rows.length * 28)}>
-      <BarChart data={rows} layout="vertical" margin={{ left: 16, right: 8 }}>
-        <XAxis type="number" hide />
-        <YAxis type="category" dataKey="key" width={92} tick={{ fontSize: 11 }} />
-        <Tooltip />
-        <Bar dataKey="count" fill="var(--color-green)" radius={6} />
-      </BarChart>
-    </ResponsiveContainer>
   );
 }

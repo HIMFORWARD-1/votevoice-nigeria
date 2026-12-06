@@ -41,6 +41,9 @@ import { p, say, type Lang } from "@/content/lang";
 import { readPhotoDetails, type PhotoDetails } from "@/lib/photo-meta";
 import { SAMPLE_SHEET, checkSheet, type CheckRow, type PartyInput, type WordRow } from "@/lib/sheet-math";
 import { useA11y } from "@/lib/prefs";
+import { explainSheetServer } from "@/lib/civic.functions";
+import { saveRecord } from "@/lib/local-records";
+import { photoClass, sheetRecord } from "@/lib/sheet-record";
 
 export const Route = createFileRoute("/result-check")({
   head: () => ({ meta: [{ title: "Check a Result Sheet | VoteVoice Nigeria" }] }),
@@ -92,6 +95,9 @@ function ResultCheckPage() {
   const [pending, setPending] = useState(false);
   const [fail, setFail] = useState("");
   const [rows, setRows] = useState<CheckRow[] | null>(null);
+  const [fromSample, setFromSample] = useState(false);
+  const [explain, setExplain] = useState<{ text: string; ai: boolean } | null>(null);
+  const [explaining, setExplaining] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -103,6 +109,8 @@ function ResultCheckPage() {
   function clearResult() {
     setRows(null);
     setSampleOn(false);
+    setFromSample(false);
+    setExplain(null);
     setFail("");
   }
 
@@ -123,8 +131,10 @@ function ResultCheckPage() {
     });
     setParties(SAMPLE_SHEET.parties.map((party) => newParty(party)));
     setRows(null);
+    setExplain(null);
     setFail("");
     setSampleOn(true);
+    setFromSample(true);
   }
 
   function onCheck() {
@@ -133,15 +143,41 @@ function ResultCheckPage() {
     setSampleOn(false);
     window.setTimeout(() => {
       try {
-        setRows(checkSheet({ ...counts, parties }));
+        const result = checkSheet({ ...counts, parties });
+        setRows(result);
         setPending(false);
         window.setTimeout(() => resultsRef.current?.focus(), 0);
+        void afterCheck(result);
       } catch {
         setRows(null);
         setFail(TRY_AGAIN);
         setPending(false);
       }
     }, 450);
+  }
+
+  async function afterCheck(result: CheckRow[]) {
+    const marks = [corrections ? "corrections" : "", signatures ? "signatures" : ""].filter(Boolean);
+    void saveRecord(
+      sheetRecord({ ...counts, parties }, result, marks, photo ? photoClass(photo.details) : "not_provided", fromSample),
+    );
+    const flagged = result.filter((row) => !row.ok).length + marks.length;
+    const lines = [
+      ...result.map((row) => `${rowTitle(row, "en")}: ${row.ok ? "adds up" : "please review"}. ${rowDetail(row, "en")}`),
+      ...(corrections ? ["The voter marked corrections or overwriting on the sheet."] : []),
+      ...(signatures ? ["The voter marked that signatures are missing."] : []),
+    ];
+    const fallback = localExplain(result, marks.length, lang);
+    setExplain({ text: fallback, ai: false });
+    setExplaining(true);
+    try {
+      const reply = await explainSheetServer({ data: { lines, lang, flagged } });
+      if (reply.ok) setExplain({ text: reply.text, ai: true });
+    } catch {
+      /* keep the built-in explanation */
+    } finally {
+      setExplaining(false);
+    }
   }
 
   async function onPhoto(file: File | undefined) {
@@ -313,9 +349,112 @@ function ResultCheckPage() {
           </div>
           {corrections ? <MarkNote text={say(MARKED_CORRECTIONS, lang)} lang={lang} /> : null}
           {signatures ? <MarkNote text={say(MARKED_SIGNATURES, lang)} lang={lang} /> : null}
+          {explain ? (
+            <article className="rounded-card border border-sky bg-sky-bg p-4" aria-live="polite">
+              <h2 className="font-serif text-xl">{say(EXPLAIN_TITLE, lang)}</h2>
+              <p className="mt-2 whitespace-pre-wrap leading-relaxed">{explain.text}</p>
+              <p className="mt-2 text-sm text-muted">
+                {explaining ? say(EXPLAIN_WAIT, lang) : explain.ai ? say(EXPLAIN_AI, lang) : say(EXPLAIN_BUILTIN, lang)}
+              </p>
+              <Listen text={explain.text} lang={lang} />
+            </article>
+          ) : null}
         </div>
       ) : null}
+      <MetadataExplainer lang={lang} />
+      <p className="rounded-card border border-line bg-card p-4 text-sm leading-relaxed">{say(SHEET_DISCLAIMER, lang)}</p>
     </div>
+  );
+}
+
+const EXPLAIN_TITLE = p("What this means", "Wetin this one mean", "Ihe nke a pụtara", "Abin da wannan ke nufi", "Ohun tí èyí túmọ̀ sí");
+const EXPLAIN_WAIT = p("Writing a plain-language explanation…", "We dey write am for simple words…", "Na-ede nkọwa dị mfe…", "Ana rubuta bayani mai sauƙi…", "À ń kọ àlàyé tó rọrùn…");
+const EXPLAIN_AI = p(
+  "Explained by Google Gemini from the figures only. Review before you rely on it.",
+  "Google Gemini explain am from only the numbers. Check am well before you use am.",
+  "Google Gemini kọwara ya site na ọnụọgụ naanị. Lelee ya tupu ị dabere na ya.",
+  "Google Gemini ne ya bayyana daga lambobi kawai. Ka duba kafin ka dogara da shi.",
+  "Google Gemini ló ṣàlàyé rẹ̀ láti inú nọ́ńbà nìkan. Ṣàyẹ̀wò kí o tó gbẹ́kẹ̀lé e.",
+);
+const EXPLAIN_BUILTIN = p(
+  "Built-in explanation from the checks above.",
+  "Explanation from the checks wey dey up.",
+  "Nkọwa sitere na nlele ndị dị n'elu.",
+  "Bayani daga binciken da ke sama.",
+  "Àlàyé láti inú àyẹ̀wò tó wà lókè.",
+);
+const SHEET_DISCLAIMER = p(
+  "This checker only does arithmetic on the figures you type. It cannot see the real sheet, it does not say who won, and a flag is not proof of wrongdoing. Only INEC declares election results. The figures are saved without any place or photo, to count how many checks pass.",
+  "This checker na only arithmetic e dey do for the numbers wey you type. E no fit see the real sheet, e no dey talk who win, and flag no be proof say person do wrong. Na only INEC fit announce election result. We dey save only the numbers, no place, no photo, to count how many checks pass.",
+  "Ihe nlele a na-agbakọ naanị ọnụọgụ ị pịnyere. Ọ pụghị ịhụ ezigbo akwụkwọ ahụ, ọ naghị ekwu onye meriri, ọkọlọtọ abụghị ihe akaebe nke mmejọ. Naanị INEC na-ekwupụta nsonaazụ ntuli aka. A na-echekwa ọnụọgụ naanị, na-enweghị ebe ma ọ bụ foto.",
+  "Wannan mai dubawa yana lissafi ne kawai akan lambobin da ka rubuta. Ba ya ganin ainihin takardar, ba ya faɗin wanda ya ci, kuma alama ba shaida ce ta laifi ba. INEC kaɗai ke bayyana sakamakon zaɓe. Ana adana lambobi kawai, ba wuri ko hoto.",
+  "Olùyẹ̀wò yìí ń ṣe ìṣirò lórí nọ́ńbà tí o tẹ̀ nìkan. Kò lè rí ìwé gidi, kò sọ ẹni tó borí, àmì kì í sì í ṣe ẹ̀rí àṣìṣe. INEC nìkan ló ń kéde èsì ìdìbò. Nọ́ńbà nìkan là ń fipamọ́, láìsí ibi tàbí fọ́tò.",
+);
+
+function localExplain(rows: CheckRow[], marks: number, lang: Lang): string {
+  const bad = rows.filter((row) => !row.ok);
+  if (bad.length === 0 && marks === 0) {
+    return say(
+      p(
+        "All the figures you typed add up. This does not mean the sheet is correct, and it does not say who won. Only INEC declares results.",
+        "All the numbers wey you type add up. E no mean say the sheet correct, and e no talk who win. Na only INEC fit announce result.",
+        "Ọnụọgụ niile ị pịnyere dakọrọ. Nke a apụtaghị na akwụkwọ ahụ ziri ezi, ọ naghị ekwu onye meriri. Naanị INEC na-ekwupụta nsonaazụ.",
+        "Duk lambobin da ka rubuta sun daidaita. Wannan ba yana nufin takardar daidai ba ce, kuma ba ya faɗin wanda ya ci. INEC kaɗai ke bayyana sakamako.",
+        "Gbogbo nọ́ńbà tí o tẹ̀ ló bára mu. Èyí kò túmọ̀ sí pé ìwé náà tọ́, kò sì sọ ẹni tó borí. INEC nìkan ló ń kéde èsì.",
+      ),
+      lang,
+    );
+  }
+  const names = bad.map((row) => rowTitle(row, lang)).join("; ");
+  return say(
+    p(
+      `${bad.length + marks} item(s) need a second look: ${names || "the boxes you marked"}. A flag can come from a typing mistake or a hard-to-read box, so check the sheet again. This is for review only. Only INEC declares results.`,
+      `${bad.length + marks} thing(s) need second look: ${names || "the boxes wey you mark"}. Flag fit come from typing mistake or box wey hard to read, so check the sheet again. Na for review only. Na only INEC fit announce result.`,
+      `${bad.length + marks} ihe chọrọ nlele ọzọ: ${names || "igbe ị kara akara"}. Ọkọlọtọ nwere ike isi na mmejọ ịpị ma ọ bụ igbe siri ike ịgụ. Nke a bụ maka nlele naanị. Naanị INEC na-ekwupụta nsonaazụ.`,
+      `Abu ${bad.length + marks} na buƙatar sake dubawa: ${names || "akwatunan da ka yi alama"}. Alama na iya fitowa daga kuskuren rubutu ko akwatin da ke da wuyar karantawa. Don dubawa kawai. INEC kaɗai ke bayyana sakamako.`,
+      `Ohun ${bad.length + marks} nílò àyẹ̀wò kejì: ${names || "àwọn àpótí tí o sàmì sí"}. Àmì lè wá láti àṣìṣe títẹ̀ tàbí àpótí tó ṣòro láti kà. Fún àyẹ̀wò nìkan ni. INEC nìkan ló ń kéde èsì.`,
+    ),
+    lang,
+  );
+}
+
+const META_TITLE = p(
+  "What is photo metadata, and why do observers care?",
+  "Wetin be photo metadata, and why observers dey look am?",
+  "Gịnị bụ metadata foto, gịnị kpatara ndị na-ekiri ji achọ ya?",
+  "Mene ne bayanan hoto (metadata), kuma me yasa masu lura ke kula da shi?",
+  "Kí ni metadata fọ́tò, kí sì nìdí tí àwọn aláwòkàn fi ń wò ó?",
+);
+const META_BODY = p(
+  "Many cameras save hidden details inside a photo: the device that took it, the date and time on its clock, and sometimes a location. INEC's guidelines say polling unit result sheets are sent to IReV with the BVAS device. Observers look at these details to understand how and when a sheet was photographed. Missing details are common, because many apps remove them, and they are not proof of wrongdoing. This page reads the details on your phone and never uploads the photo.",
+  "Plenty camera dey keep hidden details inside photo: the device wey snap am, the date and time for the clock, and sometimes location. INEC guideline talk say polling unit result sheet suppose go IReV through BVAS. Observers dey look these details to understand how and when dem snap the sheet. If details no dey, e common, because many apps dey remove am, and e no be proof of wrong. This page dey read the details for your phone and e no dey upload the photo.",
+  "Ọtụtụ igwefoto na-echekwa nkọwa zoro ezo n'ime foto: ngwaọrụ were ya, ụbọchị na oge na elekere ya, mgbe ụfọdụ ebe. Ntuziaka INEC kwuru na a na-eziga akwụkwọ nsonaazụ na IReV site na BVAS. Ndị na-ekiri na-ele nkọwa ndị a. Enweghị nkọwa bụ ihe a na-ahụkarị, ọ bụghị ihe akaebe nke mmejọ. Ibe a anaghị ebugo foto ahụ.",
+  "Kyamarori da yawa suna adana bayanan ɓoye a cikin hoto: na'urar da ta ɗauka, kwanan wata da lokaci, wani lokaci kuma wuri. Ka'idojin INEC sun ce ana tura takardun sakamako zuwa IReV ta na'urar BVAS. Masu lura suna duba waɗannan bayanai. Rashin bayanai abu ne da aka saba gani, kuma ba shaida ce ta laifi ba. Wannan shafi ba ya loda hoton.",
+  "Ọ̀pọ̀ kámẹ́rà ń fi àlàyé tó farasin pamọ́ sínú fọ́tò: ẹ̀rọ tó yà á, ọjọ́ àti àkókò, nígbà míì ibi tí wọ́n ti yà á. Ìlànà INEC sọ pé ìwé èsì ń lọ sí IReV nípasẹ̀ BVAS. Àwọn aláwòkàn ń wo àlàyé wọ̀nyí. Àìsí àlàyé wọ́pọ̀, kì í sì í ṣe ẹ̀rí àṣìṣe. Ojú-ìwé yìí kò gbé fọ́tò sókè.",
+);
+const META_SOURCE = p(
+  "Background: according to Mundx Analytics (public posts, December 2026), many 2023 result photos on IReV carried phone camera details. That is their analysis, not an INEC finding.",
+  "Background: according to Mundx Analytics (public posts, December 2026), many 2023 result photos for IReV get phone camera details. Na their analysis, no be INEC finding.",
+  "Nkọwa: dị ka Mundx Analytics si kwuo (ozi ọha, Disemba 2026), ọtụtụ foto nsonaazụ 2023 na IReV nwere nkọwa igwefoto ekwentị. Nke ahụ bụ nyocha ha, ọ bụghị nchọpụta INEC.",
+  "Bayani: a cewar Mundx Analytics (saƙonnin jama'a, Disamba 2026), hotunan sakamako da yawa na 2023 a IReV suna da bayanan kyamarar waya. Wannan nazarinsu ne, ba binciken INEC ba.",
+  "Àlàyé: gẹ́gẹ́ bí Mundx Analytics ṣe sọ (àwọn ìfiránṣẹ́ gbogbogbò, December 2026), ọ̀pọ̀ fọ́tò èsì 2023 lórí IReV ní àlàyé kámẹ́rà fóònù. Ìtúpalẹ̀ wọn ni, kì í ṣe àbájáde INEC.",
+);
+
+function MetadataExplainer({ lang }: { lang: Lang }) {
+  const title = say(META_TITLE, lang);
+  const body = say(META_BODY, lang);
+  return (
+    <article id="photo-metadata" className="rounded-card border border-line bg-card p-4">
+      <h2 className="font-serif text-xl">{title}</h2>
+      <p className="mt-2 leading-relaxed">{body}</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        {say(META_SOURCE, lang)}{" "}
+        <a className="font-semibold text-green underline" href="https://mundx.com/method.html" target="_blank" rel="noopener noreferrer">
+          mundx.com
+        </a>
+      </p>
+      <Listen text={`${title}. ${body}`} lang={lang} />
+    </article>
   );
 }
 
@@ -326,7 +465,7 @@ function OfficialLinks() {
         inecnigeria.org
       </a>
       {" / "}
-      <a className="font-semibold text-green underline" href="https://inecelectionresults.ng" target="_blank" rel="noopener noreferrer">
+      <a className="font-semibold text-green underline" href="https://irev.inecnigeria.org" target="_blank" rel="noopener noreferrer">
         IReV
       </a>
     </>
