@@ -10,7 +10,22 @@ export default defineConfig(({ command, isPreview }) => ({
   plugins: [
     tailwindcss(),
     tanstackStart(),
-    ...(command === "build" || isPreview ? [nitro({ preset: "vercel" })] : []),
+    ...(command === "build" || isPreview ? [
+          nitro({
+            preset: "vercel",
+            routeRules: {
+              "/**": {
+                headers: {
+                  "X-Content-Type-Options": "nosniff",
+                  "X-Frame-Options": "DENY",
+                  "Referrer-Policy": "strict-origin-when-cross-origin",
+                  "Permissions-Policy": "geolocation=(), microphone=(), payment=()",
+                  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+                },
+              },
+            },
+          }),
+        ] : []),
     viteReact(),
   ],
 }));
