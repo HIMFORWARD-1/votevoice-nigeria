@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+.output/
+.vercel/
+.nitro/
+.tanstack/
+dist/
+*.tsbuildinfo
+
+# Secrets: never commit real keys
+.env
+.env.*
+!.env.example
+
+# Python (template notebooks)
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+*.log
