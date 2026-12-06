@@ -42,4 +42,10 @@ export const VOICE_LINES: Record<string, string> = {
   "yo:db490857": "/audio/auto/yo-db490857.mp3",
   "yo:df5f3f8f": "/audio/auto/yo-df5f3f8f.mp3",
   "yo:e19bf792": "/audio/auto/yo-e19bf792.mp3",
+  "ig:432939ff": "/audio/auto/ig-432939ff.mp3",
+  "ig:e99bec84": "/audio/auto/ig-e99bec84.mp3",
+  "ig:0acd25c9": "/audio/auto/ig-0acd25c9.mp3",
+  "ig:b080a520": "/audio/auto/ig-b080a520.mp3",
+  "ig:7cd936f4": "/audio/auto/ig-7cd936f4.mp3",
+  "ig:580fca59": "/audio/auto/ig-580fca59.mp3",
 };

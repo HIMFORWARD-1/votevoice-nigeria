@@ -124,11 +124,11 @@ const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
     ha: "/audio/ha-15.mp3",
     yo: "/audio/yo-13.mp3",
   },
-  force: { pcm: "/audio/pcm-14.mp3", ha: "/audio/ha-16.mp3", yo: "/audio/yo-14.mp3" },
-  assist: { pcm: "/audio/pcm-15.mp3", ha: "/audio/ha-17.mp3", yo: "/audio/yo-15.mp3" },
-  women: { pcm: "/audio/pcm-16.mp3", ha: "/audio/ha-18.mp3", yo: "/audio/yo-16.mp3" },
-  observers: { pcm: "/audio/pcm-17.mp3", ha: "/audio/ha-19.mp3", yo: "/audio/yo-17.mp3" },
-  report: { pcm: "/audio/pcm-18.mp3", ha: "/audio/ha-20.mp3", yo: "/audio/yo-18.mp3" },
+  force: { ig: "/audio/ig-gen-force.mp3", pcm: "/audio/pcm-14.mp3", ha: "/audio/ha-16.mp3", yo: "/audio/yo-14.mp3" },
+  assist: { ig: "/audio/ig-gen-assist.mp3", pcm: "/audio/pcm-15.mp3", ha: "/audio/ha-17.mp3", yo: "/audio/yo-15.mp3" },
+  women: { ig: "/audio/ig-gen-women.mp3", pcm: "/audio/pcm-16.mp3", ha: "/audio/ha-18.mp3", yo: "/audio/yo-16.mp3" },
+  observers: { ig: "/audio/ig-gen-observers.mp3", pcm: "/audio/pcm-17.mp3", ha: "/audio/ha-19.mp3", yo: "/audio/yo-17.mp3" },
+  report: { ig: "/audio/ig-gen-report.mp3", pcm: "/audio/pcm-18.mp3", ha: "/audio/ha-20.mp3", yo: "/audio/yo-18.mp3" },
   older: {
     pcm: "/audio/pcm-19.mp3",
     ig: "/audio/ig-7.mp3",
@@ -142,7 +142,7 @@ const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
     ha: "/audio/ha-21.mp3",
     yo: "/audio/yo-21.mp3",
   },
-  walk: { pcm: "/audio/pcm-22.mp3", ha: "/audio/ha-22.mp3", yo: "/audio/yo-22.mp3" },
+  walk: { ig: "/audio/ig-gen-walk.mp3", pcm: "/audio/pcm-22.mp3", ha: "/audio/ha-22.mp3", yo: "/audio/yo-22.mp3" },
 };
 
 /** Stable key for a spoken text, so a recorded clip can be matched to the exact words on screen. */
