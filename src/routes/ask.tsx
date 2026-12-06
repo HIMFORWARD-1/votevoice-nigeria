@@ -25,9 +25,8 @@ function AskPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [answer, setAnswer] = useState("");
-  const [source, setSource] = useState("");
+  const [asked, setAsked] = useState("");
   const [engine, setEngine] = useState("");
-  const [model, setModel] = useState("");
   const [sources, setSources] = useState<SourceRef[]>([]);
   const [thanks, setThanks] = useState(false);
   const [hearing, setHearing] = useState(false);
@@ -47,14 +46,13 @@ function AskPage() {
     setError("");
     setThanks(false);
     setPending(true);
+    setAsked(question.trim());
     try {
-      const result = await withTimeout(askServer({ data: { question, lang, company } }));
+      const result = await withTimeout(askServer({ data: { question, lang, company } }), 40000);
       if (!result.ok) {
         const local = answerFromFacts(question, lang);
         setAnswer(local.text);
-        setSource("");
         setEngine("saved");
-        setModel("");
         setSources([]);
         setError(
           result.error === "rate"
@@ -63,9 +61,7 @@ function AskPage() {
         );
       } else {
         setAnswer(result.text);
-        setSource(result.source);
         setEngine(result.engine);
-        setModel(result.model);
         setSources(result.sources);
         keepLocal({
           kind: "event",
@@ -88,9 +84,7 @@ function AskPage() {
       }
       const local = answerFromFacts(question, lang);
       setAnswer(local.text);
-      setSource("");
       setEngine("saved");
-      setModel("");
       setSources([]);
       setError(t(lang, "offlineAi"));
     } finally {
@@ -197,55 +191,63 @@ function AskPage() {
         </p>
       ) : null}
       {answer ? (
-        <article className="rounded-card border border-line bg-card p-4">
-          <p className="leading-relaxed whitespace-pre-wrap">{answer}</p>
-          {sources.length > 0 ? (
-            <div className="mt-3 rounded-xl bg-sage p-3 text-sm">
-              <p className="font-bold">Sources</p>
-              <ul className="mt-1 list-disc space-y-1 pl-5">
-                {sources.map((item) => (
-                  <li key={item.id}>
-                    <a
-                      className="font-semibold text-green underline"
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {item.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {source ? <p className="mt-3 text-sm text-muted">{source}</p> : null}
-          <p className="mt-1 text-sm text-muted">
-            {engine === "saved" || engine === "saved-facts"
-              ? t(lang, "offlineAi")
-              : `${t(lang, "polished")} Google Gemini (${model}).`}
-          </p>
-          <p className="mt-2 text-sm">{t(lang, "notRuling")}</p>
-          <Listen text={answer} lang={lang} />
-          <div className="mt-3 flex flex-wrap gap-2">
-            {REPORTS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className="min-h-11 rounded-full border border-line px-3 text-sm font-semibold"
-                onClick={() => {
-                  update((current) => ({
-                    ...current,
-                    wrong: { ...current.wrong, [item]: (current.wrong[item] ?? 0) + 1 },
-                  }));
-                  setThanks(true);
-                }}
-              >
-                {t(lang, "reportWrong")}: {item.replaceAll("_", " ")}
-              </button>
-            ))}
+        <div className="flex flex-col gap-3">
+          <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-green px-4 py-3 text-on-green">
+            <p className="text-sm font-bold">{t(lang, "youLabel")}</p>
+            <p className="whitespace-pre-wrap break-words">{asked}</p>
           </div>
-          {thanks ? <p className="mt-2 text-sm">{t(lang, "reportThanks")}</p> : null}
-        </article>
+          <article className="rounded-card border border-line bg-card p-4">
+            <p className="text-sm font-bold text-green">{t(lang, "answerLabel")}</p>
+            <p className="mt-1 leading-relaxed whitespace-pre-wrap" data-read>
+              {answer}
+            </p>
+            {sources.length > 0 ? (
+              <div className="mt-3 rounded-xl bg-sage p-3 text-sm">
+                <p className="font-bold">Sources</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {sources.map((item) => (
+                    <li key={item.id}>
+                      <a
+                        className="font-semibold text-green underline"
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p className="mt-3 text-sm font-semibold text-muted">
+              {engine === "gemini" || engine === "saved-facts" || engine === "saved"
+                ? t(lang, "basedOn")
+                : ""}
+            </p>
+            <p className="mt-2 text-sm">{t(lang, "notRuling")}</p>
+            <Listen text={answer} lang={lang} />
+            <div className="mt-3 flex flex-wrap gap-2">
+              {REPORTS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="min-h-11 rounded-full border border-line px-3 text-sm font-semibold"
+                  onClick={() => {
+                    update((current) => ({
+                      ...current,
+                      wrong: { ...current.wrong, [item]: (current.wrong[item] ?? 0) + 1 },
+                    }));
+                    setThanks(true);
+                  }}
+                >
+                  {t(lang, "reportWrong")}: {item.replaceAll("_", " ")}
+                </button>
+              ))}
+            </div>
+            {thanks ? <p className="mt-2 text-sm">{t(lang, "reportThanks")}</p> : null}
+          </article>
+        </div>
       ) : null}
       <HumanNote />
     </div>

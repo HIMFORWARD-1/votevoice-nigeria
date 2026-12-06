@@ -11,7 +11,6 @@ const LINKS = [
   { to: "/inclusion", label: "Voters who need extra support" },
   { to: "/story", label: "How voting works" },
   { to: "/units", label: "Practice polling-unit lookup" },
-  { to: "/channels", label: "Ask by WhatsApp or SMS" },
   { to: "/review", label: "Review queue" },
   { to: "/insights", label: "Insights" },
   { to: "/incidents", label: "Report an incident" },

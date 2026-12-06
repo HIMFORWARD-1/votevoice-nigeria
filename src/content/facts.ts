@@ -1,6 +1,16 @@
 import { scoreQuestion } from "@/lib/match";
 import { looksPolitical } from "@/lib/guard";
 import { p, say, type Lang, type Pack } from "@/content/lang";
+import { pickIntent } from "@/content/ask-intents";
+import {
+  CONFIRM_2027,
+  GOV_LINE,
+  LGA_LINE,
+  PRES_DATE,
+  PRES_LABEL,
+  REGISTER_LINE,
+  WARD_LINE,
+} from "@/content/election-2027";
 
 export type Fact = {
   id: string;
@@ -657,12 +667,6 @@ export const REFUSE_POLITICS: Pack = p(
   "N kò lè ràn ọ́ lọ́wọ́ nínú ìyẹn. VoteVoice Nigeria kò ṣe àtìlẹ́yìn tàbí àtakò ẹgbẹ́ tàbí olùdìjọyìn, kò sì ṣe àsọtẹ́lẹ̀.",
 );
 
-function blob(fact: Fact): string {
-  return [fact.title.en, fact.body.en, fact.title.pcm, fact.body.pcm, ...fact.asks.flatMap((a) => Object.values(a)), fact.body.ig, fact.body.ha, fact.body.yo].join(
-    " ",
-  );
-}
-
 export type LocalAnswer = {
   abstained: boolean;
   political: boolean;
@@ -671,24 +675,73 @@ export type LocalAnswer = {
   topic: string;
 };
 
-export function answerFromFacts(question: string, lang: Lang): LocalAnswer {
-  if (looksPolitical(question)) {
-    return { abstained: true, political: true, text: say(REFUSE_POLITICS, lang), factIds: [], topic: "politics" };
-  }
-  const ranked = FACTS.map((fact) => ({ fact, score: scoreQuestion(question, blob(fact)) })).sort(
-    (a, b) => b.score - a.score,
-  );
-  const best = ranked[0];
-  if (!best || best.score < 0.46) {
-    return { abstained: true, political: false, text: say(DONT_KNOW, lang), factIds: [], topic: "gap" };
-  }
-  const picked = ranked.filter((row) => row.score >= 0.46 && row.score >= best.score - 0.08).slice(0, 2);
-  const text = picked.map((row) => `${say(row.fact.title, lang)}. ${say(row.fact.body, lang)}`).join("\n\n");
+/** Words that carry meaning for scoring, matched against a fact's title and its starter questions only. */
+function askBlob(fact: Fact, lang: Lang): string {
+  return [fact.title.en, fact.title[lang], ...fact.asks.flatMap((a) => [a.en, a[lang]])].join(" ");
+}
+
+function datesAnswer(lang: Lang): string {
+  return [
+    `${say(PRES_LABEL, lang)}: ${say(PRES_DATE, lang)}.`,
+    say(GOV_LINE, lang),
+    say(WARD_LINE, lang),
+    say(LGA_LINE, lang),
+    say(REGISTER_LINE, lang),
+    say(CONFIRM_2027, lang),
+  ].join("\n");
+}
+
+function factAnswer(fact: Fact, lang: Lang): LocalAnswer {
   return {
     abstained: false,
     political: false,
-    text,
-    factIds: picked.map((row) => row.fact.id),
-    topic: picked[0]!.fact.topic,
+    text: `${say(fact.title, lang)}. ${say(fact.body, lang)}`,
+    factIds: [fact.id],
+    topic: fact.topic,
   };
+}
+
+/**
+ * Offline answer: the SINGLE best saved fact, in full. Keyword rules with synonyms first, then a similarity score
+ * against each fact's title and starter questions. Two facts are never joined together.
+ */
+export function answerFromFacts(question: string, lang: Lang): LocalAnswer {
+  if (looksPolitical(question)) {
+    return {
+      abstained: true,
+      political: true,
+      text: say(REFUSE_POLITICS, lang),
+      factIds: [],
+      topic: "politics",
+    };
+  }
+  const intent = pickIntent(question);
+  if (intent === "dates") {
+    return {
+      abstained: false,
+      political: false,
+      text: datesAnswer(lang),
+      factIds: ["inec-election-dates", "inec-pvc-wards", "inec-pvc-lga", "inec-final-register"],
+      topic: "dates",
+    };
+  }
+  if (intent) {
+    const fact = FACTS.find((item) => item.id === intent);
+    if (fact) return factAnswer(fact, lang);
+  }
+  const ranked = FACTS.map((fact) => ({
+    fact,
+    score: scoreQuestion(question, askBlob(fact, lang)),
+  })).sort((a, b) => b.score - a.score);
+  const best = ranked[0];
+  if (!best || best.score < 0.5) {
+    return {
+      abstained: true,
+      political: false,
+      text: say(DONT_KNOW, lang),
+      factIds: [],
+      topic: "gap",
+    };
+  }
+  return factAnswer(best.fact, lang);
 }

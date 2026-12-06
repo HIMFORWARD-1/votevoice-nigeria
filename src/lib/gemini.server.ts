@@ -25,6 +25,8 @@ export type GeminiRequest = {
   json?: boolean;
   maxTokens?: number;
   temperature?: number;
+  /** Try the fast flash models first (used for answers a person is waiting for). */
+  fast?: boolean;
   /** Per-model timeout in milliseconds. */
   timeoutMs?: number;
 };
@@ -54,7 +56,10 @@ export async function askGemini(req: GeminiRequest): Promise<GeminiReply | null>
   if (!key) return null;
   const models = geminiModels();
   const ready = models.filter((model) => !cooling(model));
-  const order = ready.length ? ready : models;
+  const pool = ready.length ? ready : models;
+  const order = req.fast
+    ? [...pool.filter((m) => /flash/.test(m)), ...pool.filter((m) => !/flash/.test(m))]
+    : pool;
   for (const model of order) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? 14_000);
@@ -73,17 +78,21 @@ export async function askGemini(req: GeminiRequest): Promise<GeminiReply | null>
             ...(req.json ? { responseMimeType: "application/json" } : {}),
           },
           safetySettings: [
-            { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-            { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-            { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+            { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_ONLY_HIGH" },
+            { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_ONLY_HIGH" },
+            { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
           ],
         }),
       });
       if (res.status === 429 || res.status === 404 || res.status === 403) {
+        console.warn("gemini: model", model, "returned HTTP", res.status, "(resting it)");
         coolDown.set(model, Date.now() + (res.status === 429 ? 5 * 60_000 : 60 * 60_000));
         continue;
       }
-      if (!res.ok) continue;
+      if (!res.ok) {
+        console.warn("gemini: model", model, "returned HTTP", res.status);
+        continue;
+      }
       const body = (await res.json()) as {
         candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
       };
@@ -93,8 +102,11 @@ export async function askGemini(req: GeminiRequest): Promise<GeminiReply | null>
         .join("")
         .trim();
       if (text) return { text, model };
+      console.warn("gemini: model", model, "returned no text", JSON.stringify(body).slice(0, 300));
     } catch {
-      /* timeout or network error: try the next model */
+      /* timeout or network error: rest this model for two minutes and try the next one */
+      console.warn("gemini: model", model, "failed or timed out");
+      coolDown.set(model, Date.now() + 2 * 60_000);
     } finally {
       clearTimeout(timer);
     }
@@ -104,7 +116,10 @@ export async function askGemini(req: GeminiRequest): Promise<GeminiReply | null>
 
 /** Parse a JSON reply, tolerating code fences. */
 export function parseJson<T>(text: string): T | null {
-  const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  const cleaned = text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
   try {
     return JSON.parse(cleaned) as T;
   } catch {

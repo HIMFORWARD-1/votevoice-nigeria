@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AskRouteImport } from './routes/ask'
-import { Route as ChannelsRouteImport } from './routes/channels'
 import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as ElectionDayRouteImport } from './routes/election-day'
 import { Route as HowWinnerRouteImport } from './routes/how-winner'
@@ -33,7 +32,6 @@ import { Route as SafetyRouteImport } from './routes/safety'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as StoryRouteImport } from './routes/story'
 import { Route as UnitsRouteImport } from './routes/units'
-import { Route as ApiChannelsWebhookRouteImport } from './routes/api/channels/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -43,11 +41,6 @@ const IndexRoute = IndexRouteImport.update({
 const AskRoute = AskRouteImport.update({
   id: '/ask',
   path: '/ask',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChannelsRoute = ChannelsRouteImport.update({
-  id: '/channels',
-  path: '/channels',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CreditsRoute = CreditsRouteImport.update({
@@ -155,16 +148,10 @@ const UnitsRoute = UnitsRouteImport.update({
   path: '/units',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiChannelsWebhookRoute = ApiChannelsWebhookRouteImport.update({
-  id: '/api/channels/webhook',
-  path: '/api/channels/webhook',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
-  '/channels': typeof ChannelsRoute
   '/credits': typeof CreditsRoute
   '/election-day': typeof ElectionDayRoute
   '/how-winner': typeof HowWinnerRoute
@@ -186,12 +173,10 @@ export interface FileRoutesByFullPath {
   '/security': typeof SecurityRoute
   '/story': typeof StoryRoute
   '/units': typeof UnitsRoute
-  '/api/channels/webhook': typeof ApiChannelsWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
-  '/channels': typeof ChannelsRoute
   '/credits': typeof CreditsRoute
   '/election-day': typeof ElectionDayRoute
   '/how-winner': typeof HowWinnerRoute
@@ -213,13 +198,11 @@ export interface FileRoutesByTo {
   '/security': typeof SecurityRoute
   '/story': typeof StoryRoute
   '/units': typeof UnitsRoute
-  '/api/channels/webhook': typeof ApiChannelsWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
-  '/channels': typeof ChannelsRoute
   '/credits': typeof CreditsRoute
   '/election-day': typeof ElectionDayRoute
   '/how-winner': typeof HowWinnerRoute
@@ -241,14 +224,12 @@ export interface FileRoutesById {
   '/security': typeof SecurityRoute
   '/story': typeof StoryRoute
   '/units': typeof UnitsRoute
-  '/api/channels/webhook': typeof ApiChannelsWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/ask'
-    | '/channels'
     | '/credits'
     | '/election-day'
     | '/how-winner'
@@ -270,12 +251,10 @@ export interface FileRouteTypes {
     | '/security'
     | '/story'
     | '/units'
-    | '/api/channels/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/ask'
-    | '/channels'
     | '/credits'
     | '/election-day'
     | '/how-winner'
@@ -297,12 +276,10 @@ export interface FileRouteTypes {
     | '/security'
     | '/story'
     | '/units'
-    | '/api/channels/webhook'
   id:
     | '__root__'
     | '/'
     | '/ask'
-    | '/channels'
     | '/credits'
     | '/election-day'
     | '/how-winner'
@@ -324,13 +301,11 @@ export interface FileRouteTypes {
     | '/security'
     | '/story'
     | '/units'
-    | '/api/channels/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AskRoute: typeof AskRoute
-  ChannelsRoute: typeof ChannelsRoute
   CreditsRoute: typeof CreditsRoute
   ElectionDayRoute: typeof ElectionDayRoute
   HowWinnerRoute: typeof HowWinnerRoute
@@ -352,7 +327,6 @@ export interface RootRouteChildren {
   SecurityRoute: typeof SecurityRoute
   StoryRoute: typeof StoryRoute
   UnitsRoute: typeof UnitsRoute
-  ApiChannelsWebhookRoute: typeof ApiChannelsWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -369,13 +343,6 @@ declare module '@tanstack/react-router' {
       path: '/ask'
       fullPath: '/ask'
       preLoaderRoute: typeof AskRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/channels': {
-      id: '/channels'
-      path: '/channels'
-      fullPath: '/channels'
-      preLoaderRoute: typeof ChannelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/credits': {
@@ -525,20 +492,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnitsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/channels/webhook': {
-      id: '/api/channels/webhook'
-      path: '/api/channels/webhook'
-      fullPath: '/api/channels/webhook'
-      preLoaderRoute: typeof ApiChannelsWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AskRoute: AskRoute,
-  ChannelsRoute: ChannelsRoute,
   CreditsRoute: CreditsRoute,
   ElectionDayRoute: ElectionDayRoute,
   HowWinnerRoute: HowWinnerRoute,
@@ -560,7 +519,6 @@ const rootRouteChildren: RootRouteChildren = {
   SecurityRoute: SecurityRoute,
   StoryRoute: StoryRoute,
   UnitsRoute: UnitsRoute,
-  ApiChannelsWebhookRoute: ApiChannelsWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

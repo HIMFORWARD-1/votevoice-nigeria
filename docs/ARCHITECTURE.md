@@ -13,7 +13,6 @@ flowchart LR
   UI --> API[Server functions]
   API --> Gem[Google Gemini, server key]
   API --> DB[(Supabase Postgres, RLS)]
-  API --> Hook[SMS / WhatsApp webhook]
 ```
 
 ## 2. Components
@@ -47,7 +46,6 @@ Rumour labels are “for review”, results claims are never judged, the weekly 
 ## 6. Security and privacy design
 | Threat | Component | Mitigation | Residual risk |
 |---|---|---|---|
-| Spoofing | Webhook | Optional shared token | Token unset in demo |
 | Tampering | Input, database | Strip tags, check constraints, insert-only RLS | Spam inserts |
 | Repudiation | Reports | Unverified label | No identity by design |
 | Info disclosure | Server, DB | No text stored, keys in env, no SELECT for anon, small groups merged | Device storage |
@@ -55,7 +53,7 @@ Rumour labels are “for review”, results claims are never judged, the weekly 
 | Elevation | Prompts | Facts-only, cited ids validated, banned-word filter | Prompt injection |
 
 ## 7. Deployment and operations
-`npm run build` produces `.vercel/output` (Nitro, Vercel preset). Environment: `GEMINI_API_KEY`, optional `GEMINI_MODELS`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CHANNEL_WEBHOOK_TOKEN`. Guides work offline after first load.
+`npm run build` produces `.vercel/output` (Nitro, Vercel preset). Environment: `GEMINI_API_KEY`, optional `GEMINI_MODELS`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Guides work offline after first load.
 
 ## 8. Decisions log
 | Date | Decision | Reason |

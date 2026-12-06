@@ -15,7 +15,8 @@ const en = {
   rumourCta: "Check a rumour",
   rumourHint: "Paste a WhatsApp forward, an SMS, or a post.",
   askCta: "Ask VoteVoice",
-  askHint: "Type or tap the mic to ask about registration, your card, or election day. Answers come only from saved civic facts.",
+  askHint:
+    "Type or tap the mic to ask about registration, your card, or election day. Answers come only from saved civic facts.",
   micLimit: "Voice typing works in English and Pidgin only.",
   micOn: "Listening…",
   playing: "Playing…",
@@ -39,7 +40,8 @@ const en = {
   listen: "Listen",
   stop: "Stop",
   voiceSoon: "Voice coming soon",
-  voiceDemo: "This phone has no voice for this language yet. In Chrome or the phone speech settings, add Igbo, Hausa or Yoruba, then press Listen again.",
+  voiceDemo:
+    "This phone has no voice for this language yet. In Chrome or the phone speech settings, add Igbo, Hausa or Yoruba, then press Listen again.",
   large: "Large text",
   contrast: "High contrast",
   simple: "Simple words",
@@ -49,9 +51,13 @@ const en = {
   a11y: "Reading options",
   skip: "Skip to content",
   source: "Source",
-  notRuling: "Not an official ruling; confirm with the public website.",
+  notRuling: "Not an official ruling; confirm with INEC.",
+  answerLabel: "Answer",
+  basedOn: "Based on verified VoteVoice facts",
+  youLabel: "You",
   reportWrong: "Report a wrong answer",
-  reportThanks: "Saved as an anonymous category. In the full version, a trained reviewer will check this.",
+  reportThanks:
+    "Saved as an anonymous category. In the full version, a trained reviewer will check this.",
   human: "In the full version, a trained reviewer will check this. The app does not decide alone.",
   send: "Send",
   clear: "Clear",
@@ -61,10 +67,12 @@ const en = {
   polished: "Grounded on saved facts, worded by",
   gapNote: "Groups smaller than 5 are hidden.",
   demoData: "Synthetic demo data",
-  safetyShort: "Do not put yourself in danger. Leave and call local emergency services if you must.",
+  safetyShort:
+    "Do not put yourself in danger. Leave and call local emergency services if you must.",
   noPersonal: "Do not type your name, phone number, card number, or national ID.",
   reviewFirst: "Not sure. In the full version, a trained reviewer will check this.",
-  linkWarn: "This message has a link that is not the public website inecnigeria.org. That is a common trick in fake card and fake registration messages. Do not open it. Do not pay.",
+  linkWarn:
+    "This message has a link that is not the public website inecnigeria.org. That is a common trick in fake card and fake registration messages. Do not open it. Do not pay.",
   linkOk: "The only link we treat as the public election website is inecnigeria.org.",
   honeypot: "Leave this empty",
 } as const;
@@ -72,7 +80,8 @@ const en = {
 export type UiKey = keyof typeof en;
 
 const pcm: Record<UiKey, string> = {
-  banner: "This information na for education only. Always confirm for public website inecnigeria.org.",
+  banner:
+    "This information na for education only. Always confirm for public website inecnigeria.org.",
   footer: "VoteVoice Nigeria. Powered by HIMFORWARD SYNAPTIX LIMITED, Enugu, Nigeria.",
   independent:
     "VoteVoice Nigeria na independent civic tool. E no be affiliate and nobody endorse am as INEC or Rise Networks.",
@@ -85,7 +94,8 @@ const pcm: Record<UiKey, string> = {
   rumourCta: "Check a rumour",
   rumourHint: "Paste WhatsApp forward, SMS, or post.",
   askCta: "Ask VoteVoice",
-  askHint: "Type or tap the mic to ask about registration, your card, or election day. Answer dey come only from saved civic facts.",
+  askHint:
+    "Type or tap the mic to ask about registration, your card, or election day. Answer dey come only from saved civic facts.",
   micLimit: "Voice typing dey work for English and Pidgin only.",
   micOn: "E dey listen…",
   playing: "E dey play…",
@@ -109,7 +119,8 @@ const pcm: Record<UiKey, string> = {
   listen: "Listen",
   stop: "Stop",
   voiceSoon: "Voice dey come",
-  voiceDemo: "This phone never get this language voice yet. For Chrome or phone speech settings, add Igbo, Hausa or Yoruba, then press Listen again.",
+  voiceDemo:
+    "This phone never get this language voice yet. For Chrome or phone speech settings, add Igbo, Hausa or Yoruba, then press Listen again.",
   large: "Big text",
   contrast: "High contrast",
   simple: "Simple words",
@@ -119,9 +130,13 @@ const pcm: Record<UiKey, string> = {
   a11y: "Reading options",
   skip: "Jump go content",
   source: "Source",
-  notRuling: "No be official ruling; confirm for the public website.",
+  notRuling: "No be official ruling; confirm with INEC.",
+  answerLabel: "Answer",
+  basedOn: "Based on VoteVoice facts wey dem don verify",
+  youLabel: "You",
   reportWrong: "Report wrong answer",
-  reportThanks: "We save only the category. For the full version, a trained reviewer go check this.",
+  reportThanks:
+    "We save only the category. For the full version, a trained reviewer go check this.",
   human: "For the full version, a trained reviewer go check this. The app no dey decide alone.",
   send: "Send",
   clear: "Clear",
@@ -154,7 +169,8 @@ const ig: Record<UiKey, string> = {
   rumourCta: "Lelee asịrị",
   rumourHint: "Tapawa ozi WhatsApp, SMS, ma ọ bụ post.",
   askCta: "Jụọ VoteVoice",
-  askHint: "Dee ma ọ bụ pịa igwe okwu ka ị jụọ maka ndebanye aha, kaadị gị, ma ọ bụ ụbọchị ntuliaka. Azịza na-abịa naanị site na eziokwu obodo echekwara.",
+  askHint:
+    "Dee ma ọ bụ pịa igwe okwu ka ị jụọ maka ndebanye aha, kaadị gị, ma ọ bụ ụbọchị ntuliaka. Azịza na-abịa naanị site na eziokwu obodo echekwara.",
   micLimit: "Ide site n'olu na-arụ naanị n'English na Pidgin.",
   micOn: "Ọ na-ege ntị…",
   playing: "Ọ na-akpọ…",
@@ -178,7 +194,8 @@ const ig: Record<UiKey, string> = {
   listen: "Gee ntị",
   stop: "Kwụsị",
   voiceSoon: "Olu na-abịa",
-  voiceDemo: "Ekwentị a enweghị olu asụsụ a. Na Chrome ma ọ bụ ntọala okwu ekwentị, tinye Igbo, Hausa ma ọ bụ Yoruba, wee pịa Gee ntị ọzọ.",
+  voiceDemo:
+    "Ekwentị a enweghị olu asụsụ a. Na Chrome ma ọ bụ ntọala okwu ekwentị, tinye Igbo, Hausa ma ọ bụ Yoruba, wee pịa Gee ntị ọzọ.",
   large: "Mkpu ukwu",
   contrast: "Ọdịiche doro anya",
   simple: "Okwu dị mfe",
@@ -188,9 +205,13 @@ const ig: Record<UiKey, string> = {
   a11y: "Nhọrọ ọgụgụ",
   skip: "Gafee gaa n'ihe",
   source: "Isi mmalite",
-  notRuling: "Ọ bụghị mkpebi gọọmentị; kwenye na weebụsaịtị ọha.",
+  notRuling: "Ọ bụghị mkpebi gọọmentị; kwenye na INEC.",
+  answerLabel: "Azịza",
+  basedOn: "Dabere n'eziokwu VoteVoice a kwadoro",
+  youLabel: "Gị",
   reportWrong: "Kọọ azịza na-ezighi ezi",
-  reportThanks: "Anyị chekwaara naanị ụdị ya. Na ụdị zuru oke, onye nyocha a zụrụ azụ ga-elele nke a.",
+  reportThanks:
+    "Anyị chekwaara naanị ụdị ya. Na ụdị zuru oke, onye nyocha a zụrụ azụ ga-elele nke a.",
   human: "Na ụdị zuru oke, onye nyocha a zụrụ azụ ga-elele nke a. Ngwa a anaghị ekpebi naanị ya.",
   send: "Ziga",
   clear: "Hichapụ",
@@ -210,7 +231,8 @@ const ig: Record<UiKey, string> = {
 };
 
 const ha: Record<UiKey, string> = {
-  banner: "Samfuri ne. Bayani don ilmantarwa ne kawai. Ka tabbatar da shafin jama'a inecnigeria.org.",
+  banner:
+    "Samfuri ne. Bayani don ilmantarwa ne kawai. Ka tabbatar da shafin jama'a inecnigeria.org.",
   footer: "VoteVoice Nigeria. Powered by HIMFORWARD SYNAPTIX LIMITED, Enugu, Nigeria.",
   independent:
     "VoteVoice Nigeria kayan aiki ne mai zaman kansa. Ba na INEC ko Rise Networks, kuma ba su amince da shi ba.",
@@ -223,7 +245,8 @@ const ha: Record<UiKey, string> = {
   rumourCta: "Duba jita-jita",
   rumourHint: "Manna saƙon WhatsApp, SMS, ko post.",
   askCta: "Tambayi VoteVoice",
-  askHint: "Rubuta ko danna makirufo don tambaya game da rajista, katin ka, ko ranar zaɓe. Amsoshi suna zuwa ne kawai daga abubuwan da aka ajiye.",
+  askHint:
+    "Rubuta ko danna makirufo don tambaya game da rajista, katin ka, ko ranar zaɓe. Amsoshi suna zuwa ne kawai daga abubuwan da aka ajiye.",
   micLimit: "Rubutu da murya yana aiki ne kawai a English da Pidgin.",
   micOn: "Yana sauraro…",
   playing: "Yana kunna…",
@@ -247,7 +270,8 @@ const ha: Record<UiKey, string> = {
   listen: "Saurara",
   stop: "Tsaya",
   voiceSoon: "Murya tana zuwa",
-  voiceDemo: "Wannan wayar ba ta da muryar wannan harshe tukuna. A Chrome ko saitunan magana, ƙara Igbo, Hausa ko Yoruba, sai ka danna Saurara kuma.",
+  voiceDemo:
+    "Wannan wayar ba ta da muryar wannan harshe tukuna. A Chrome ko saitunan magana, ƙara Igbo, Hausa ko Yoruba, sai ka danna Saurara kuma.",
   large: "Babban rubutu",
   contrast: "Bambanci mai ƙarfi",
   simple: "Kalmomi masu sauƙi",
@@ -257,10 +281,15 @@ const ha: Record<UiKey, string> = {
   a11y: "Zaɓuɓɓukan karatu",
   skip: "Tsallaka zuwa abun ciki",
   source: "Tushe",
-  notRuling: "Ba hukunci bane; ka tabbatar da shafin jama'a.",
+  notRuling: "Ba hukunci ba ne; ka tabbatar da INEC.",
+  answerLabel: "Amsa",
+  basedOn: "Bisa ga ingantattun bayanan VoteVoice",
+  youLabel: "Kai",
   reportWrong: "Kai rahoton amsa mara daidai",
-  reportThanks: "Mun ajiye nau'in kawai. A cikakkiyar sigar, mai duba da aka horar zai duba wannan.",
-  human: "A cikakkiyar sigar, mai duba da aka horar zai duba wannan. Manhajar ba ta yanke shawara ita kaɗai ba.",
+  reportThanks:
+    "Mun ajiye nau'in kawai. A cikakkiyar sigar, mai duba da aka horar zai duba wannan.",
+  human:
+    "A cikakkiyar sigar, mai duba da aka horar zai duba wannan. Manhajar ba ta yanke shawara ita kaɗai ba.",
   send: "Aika",
   clear: "Share",
   share: "Raba gaskiya",
@@ -292,7 +321,8 @@ const yo: Record<UiKey, string> = {
   rumourCta: "Ṣàyẹ̀wò àròsọ",
   rumourHint: "Lẹ̀ ìròyìn WhatsApp, SMS, tàbí ìfiránṣẹ́.",
   askCta: "Béèrè lọ́wọ́ VoteVoice",
-  askHint: "Kọ ọ̀rọ̀ tàbí tẹ gbohùngbohùn láti béèrè nípa ìforúkọsílẹ̀, káàdì rẹ, tàbí ọjọ́ ìdìbò. Ìdáhùn ń wá láti inú àwọn òtítọ́ tí a fi pamọ́ nìkan.",
+  askHint:
+    "Kọ ọ̀rọ̀ tàbí tẹ gbohùngbohùn láti béèrè nípa ìforúkọsílẹ̀, káàdì rẹ, tàbí ọjọ́ ìdìbò. Ìdáhùn ń wá láti inú àwọn òtítọ́ tí a fi pamọ́ nìkan.",
   micLimit: "Kíkọ pẹ̀lú ohùn ń ṣiṣẹ́ ní English àti Pidgin nìkan.",
   micOn: "Ó ń gbọ́…",
   playing: "Ó ń ka…",
@@ -316,7 +346,8 @@ const yo: Record<UiKey, string> = {
   listen: "Gbọ́",
   stop: "Dúró",
   voiceSoon: "Ohùn ń bọ̀",
-  voiceDemo: "Fóònù yìí kò ní ohùn èdè yìí síbẹ̀. Nínú Chrome tàbí ètò ọ̀rọ̀ sísọ fóònù, fi Igbo, Hausa tàbí Yorùbá kún un, lẹ́yìn náà tẹ Gbọ́ lẹ́ẹ̀kan sí i.",
+  voiceDemo:
+    "Fóònù yìí kò ní ohùn èdè yìí síbẹ̀. Nínú Chrome tàbí ètò ọ̀rọ̀ sísọ fóònù, fi Igbo, Hausa tàbí Yorùbá kún un, lẹ́yìn náà tẹ Gbọ́ lẹ́ẹ̀kan sí i.",
   large: "Ọ̀rọ̀ ńlá",
   contrast: "Ìyàtọ̀ tó hàn",
   simple: "Ọ̀rọ̀ tó rọrùn",
@@ -326,7 +357,10 @@ const yo: Record<UiKey, string> = {
   a11y: "Àṣàyàn kíkà",
   skip: "Fò sí àkóónú",
   source: "Orísun",
-  notRuling: "Kì í ṣe ìdájọ́; jẹ́rìísí lórí ojú òpó gbogboògbò.",
+  notRuling: "Kì í ṣe ìdájọ́ ìjọba; jẹ́rìísí lọ́dọ̀ INEC.",
+  answerLabel: "Ìdáhùn",
+  basedOn: "Ó dá lórí àwọn òtítọ́ VoteVoice tí a ti jẹ́rìísí",
+  youLabel: "Ìwọ",
   reportWrong: "Jábọ̀ ìdáhùn tí kò tọ́",
   reportThanks: "A pamọ́ ẹ̀ka nìkan. Nínú ẹ̀dà tó pé, olùṣàyẹ̀wò tí a kọ́ yóò ṣàyẹ̀wò èyí.",
   human: "Nínú ẹ̀dà tó pé, olùṣàyẹ̀wò tí a kọ́ yóò ṣàyẹ̀wò èyí. Ohun èlò yìí kò pinnu lónìkan.",

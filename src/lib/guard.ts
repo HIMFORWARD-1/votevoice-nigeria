@@ -15,7 +15,11 @@ export function findLinks(text: string): FoundLink[] {
       const hostish = raw.toLowerCase();
       if (!hostish.includes(".")) continue;
     }
-    let host = raw.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split("/")[0] ?? "";
+    let host =
+      raw
+        .replace(/^https?:\/\//i, "")
+        .replace(/^www\./i, "")
+        .split("/")[0] ?? "";
     host = host.toLowerCase().replace(/\.$/, "");
     if (!host.includes(".")) continue;
     const official = OFFICIAL_HOSTS.has(host) || OFFICIAL_HOSTS.has(`www.${host}`);
@@ -34,10 +38,17 @@ export function cleanMessage(raw: string, opts?: { allowLinks?: boolean }): Clea
   // eslint-disable-next-line no-control-regex -- strip NUL bytes from pasted text
   const trimmed = raw.replace(/\u0000/g, "").trim();
   if (trimmed.length > MAX) return { ok: false, error: "too_long" };
-  if (/<\s*script|<\/\s*script|javascript:|data:text\/html|onerror\s*=|onload\s*=|<\s*iframe|<\s*object/i.test(trimmed)) {
+  if (
+    /<\s*script|<\/\s*script|javascript:|data:text\/html|onerror\s*=|onload\s*=|<\s*iframe|<\s*object/i.test(
+      trimmed,
+    )
+  ) {
     return { ok: false, error: "blocked" };
   }
-  const text = trimmed.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const text = trimmed
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (text.length < 2) return { ok: false, error: "too_short" };
   const links = findLinks(text);
   if (!opts?.allowLinks && links.length > 0) return { ok: false, error: "links" };
@@ -55,7 +66,17 @@ export function stripIdentifiers(text: string): string {
 
 export function looksPolitical(text: string): boolean {
   const t = text.toLowerCase();
-  return /who should i vote|who do i vote|who to vote|vote for|don'?t vote for|do not vote for|campaign slogan|write (a |me )?(speech|manifesto|jingle)|predict (the )?(result|winner)|who will win|who go win|who won|declare (the )?result|support (the )?(party|candidate)|oppose (the )?(party|candidate)|insult (the )?(candidate|party)|fake news about|write (a )?rumour|write (a )?rumor|propaganda/.test(
+  // Someone else pressuring the voter ("my husband tells me who to vote for") is a voter-rights question, not a request to pick a side.
+  const pressure =
+    /\b(husband|wife|spouse|boss|landlord|chief|pastor|imam|tell(s|ing)? me|force[sd]?|pressure[sd]?)\b/.test(
+      t,
+    );
+  if (pressure && !/(party|candidate|apc|pdp|labour|nnpp|adc)/.test(t)) {
+    return /predict (the )?(result|winner)|who will win|who go win|who won|campaign slogan|propaganda/.test(
+      t,
+    );
+  }
+  return /who should i vote|who do i vote|who to vote|vote for (him|her|them|the (party|candidate)|my (party|candidate))|(don'?t|do not) vote for|campaign slogan|write (a |me )?(speech|manifesto|jingle)|predict (the )?(result|winner)|who will win|who go win|who won|declare (the )?result|support (the )?(party|candidate)|oppose (the )?(party|candidate)|insult (the )?(candidate|party)|fake news about|write (a )?rumour|write (a )?rumor|propaganda/.test(
     t,
   );
 }
