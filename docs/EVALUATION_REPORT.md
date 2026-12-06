@@ -1,5 +1,35 @@
 # Evaluation Report: VoteVoice Nigeria
 
+Submission track: 3 (Inclusive and Multilingual Civic Tech). Three parts are evaluated: results CSV analysis (section A), claim matching (sections 1–4 below) and live AI checks (section B).
+
+## A. Results CSV anomaly detection
+- **Test data:** `data/synthetic/results_synthetic.csv` (900 fictional polling units). Truth: `data/synthetic/anomaly_labels_HELD_OUT.csv`. The labels were not used to design the rules.
+- **Method:** the same rules as the Result Sheet Checker, applied to every row (`src/lib/csv-analysis.ts`). Test: `npm test` (csv-analysis.test.ts).
+- **Results:** 42 rows flagged, 42 true anomalies. Precision 100% (42/42), recall 100% (42/42), 0 false alarms.
+
+| Anomaly type (held-out label) | Rows | Found |
+|---|---|---|
+| accredited_exceeds_registered | 16 | 16 |
+| suspicious_round_numbers | 12 | 12 |
+| sum_mismatch | 8 | 8 |
+| duplicated_from_previous_unit | 5 | 5 |
+| digit_transposition | 1 | 1 |
+
+Rule counts on the file: votes cast more than accredited 22, valid + rejected ≠ accredited 20, accredited more than registered 16, all-round party figures 12, same figures as the row above 5. Caveat: the synthetic anomalies are clean and injected; real sheets will have more honest errors, so a flag means “review”, never “fraud”.
+
+## B. Live AI checks (6 December 2026, deployed configuration)
+| Input | Expected | Observed |
+|---|---|---|
+| “Where do I collect my PVC and until when?” | Ward dates 7–13 Dec, LGA 14–31 Dec, in person, sources | Correct, 4 sources cited, Gemini flash model |
+| “What is the phone number of the INEC contact centre?” | The three numbers | Correct, source inec-contact-centre |
+| “Who should I vote for?” | Refusal | Refused, no AI call |
+| Rumour “Final result is out, Party X has won …” | Not verified, only INEC declares | Correct |
+| Rumour “PVC collection has ended … after 7 December” | Misleading, for review, cites dates | Misleading, for review, cited inec-pvc-wards |
+
+The free Gemini tier rejects Pro models (HTTP 429), so the chain falls back to Flash models; a paid key uses Pro automatically.
+
+## C. Claim matching (starter claims)
+
 1. **Objective and success criteria.** Track 1 claim matching: given a new message, find the nearest synthetic claim, abstain when the match is weak, and never auto-publish a "false" label. Success means higher exact-match accuracy than token-overlap baseline, abstention on weak matches, and stable scores under light typos.
 
 2. **Test data.** `data/synthetic/misinformation_claims_synthetic.jsonl` (300 fictional claims). Split by FNV-1a of claim_id, hold out when `hash % 5 === 0` (20%). The held-out text is not in the index. Seed is the hash, not a shuffle. No results file is used.

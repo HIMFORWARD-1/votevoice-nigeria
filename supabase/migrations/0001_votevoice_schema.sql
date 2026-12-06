@@ -4,7 +4,6 @@
 -- The public (anon) role may INSERT validated rows; it can never SELECT raw rows.
 -- Aggregates are read through votevoice_insights(), which merges small state groups.
 
-create extension if not exists pgcrypto;
 
 -- 37 valid places: 36 states and the FCT.
 create or replace function public.vv_valid_state(s text) returns boolean
@@ -138,7 +137,9 @@ as $$
       'rumours', (select count(*) from rum),
       'questions', (select count(*) from evt where event in ('ask','ask_gap')),
       'gaps', (select count(*) from evt where event = 'ask_gap')),
-    'incidentsByType', coalesce((select jsonb_agg(jsonb_build_object('key', initcap(replace(category,'_',' ')), 'count', n) order by n desc)
+    'incidentsByType', coalesce((select jsonb_agg(jsonb_build_object('key', case category when 'late_materials' then 'Late materials' when 'bvas_not_working' then 'BVAS not working'
+         when 'vote_buying' then 'Vote buying' when 'violence' then 'Violence' when 'intimidation' then 'Intimidation'
+         when 'missing_materials' then 'Missing materials' when 'accessibility_barrier' then 'Accessibility barrier' else 'Other' end, 'count', n) order by n desc)
        from (select category, count(*)::int n from inc group by category) x), '[]'::jsonb),
     'incidentsByState', coalesce((select jsonb_agg(jsonb_build_object('key', key, 'count', count) order by count desc) from state_rows), '[]'::jsonb),
     'rumourTopics', coalesce((select jsonb_agg(jsonb_build_object('key', replace(topic,'_',' / '), 'count', n) order by n desc)

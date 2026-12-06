@@ -1,6 +1,6 @@
 # Problem statement
 
-**Track:** 1, with support for tracks 2–5. **Users:** voters and fact-checkers.
+**Track:** 3 – Inclusive and Multilingual Civic Tech, with support for misinformation (1), integrity analytics (2) and observation (5). **Users:** voters (including first-time, older, rural and disabled voters), fact-checkers, observers and journalists.
 
 People preparing to vote for the first time, older voters, and voters who are more comfortable in Pidgin, Igbo, Hausa or Yoruba often cannot find a short, neutral explanation of registration, PVC collection and election day. At the same time, forwarded messages tell them to stay at home, pay a fee, or trust a result that nobody has announced.
 

@@ -10,8 +10,10 @@ const POINTS = [
   ["Low data", "Turn on Low data at the top. Pictures hide. Nothing on these pages is a video file."],
   ["Limits", "The ask, rumour, brief and webhook paths reject scripts, very long text, and too many calls in a minute. Ask mode also rejects links. Rumour mode keeps the text so it can warn about them."],
   ["Fake links", "Only inecnigeria.org is treated as the public election website. Any other link is called out as a common fake-card or fake-registration trick. Do not open it and do not pay."],
-  ["No account", "There is no login. Questions are not stored on the server. Phone numbers are not asked for and are stripped if someone types a long number. Incident notes stay on this device."],
-  ["Secrets", "Any model key lives only in the server environment. The browser never receives it. See the credits page."],
+  ["No account", "There is no login. The words of questions and forwarded messages are not stored, only their topic. Phone numbers are not asked for and are stripped if someone types a long number. Incident descriptions and photos stay on this device."],
+  ["Secrets", "The Google Gemini key lives only in the server environment. The browser never receives it, and it is not in the source code."],
+  ["Database", "The shared database accepts new anonymous rows only. Row level security blocks reading, editing or deleting raw rows from the app. Charts read merged counts through one function, and rows are deleted after 90 days."],
+  ["AI guard rails", "Gemini answers only from saved facts and confirmed INEC notices, must cite them, and refuses party questions. Any reply with banned words is thrown away and the saved fact is shown instead."],
   ["Headers", "The deployed app sends a content security policy, nosniff, a referrer policy, and HTTPS-only headers. The policy still allows the preview shell to load."],
 ];
 
