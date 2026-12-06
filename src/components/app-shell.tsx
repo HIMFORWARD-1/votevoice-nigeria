@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     hydratePrefs();
     if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((reg) => reg.update()).catch(() => undefined);
   }, []);
 
   useEffect(() => {

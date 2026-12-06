@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Lang } from "@/content/lang";
 import { p, say } from "@/content/lang";
 import { t } from "@/content/ui";
+import { VOICE_LINES } from "@/content/voice-lines";
 
 type Rec = {
   lang: string;
@@ -29,39 +30,60 @@ export function stopSpeak() {
   window.speechSynthesis?.cancel();
 }
 
-// Recorded voice clips by card id. Igbo and the first eight Hausa clips are human recordings;
+// Recorded voice clips by card id. ig-1..ig-7 and the first eight Hausa clips are human recordings; ig-gen-* are generated (YarnGPT, female);
+// Pidgin pcm-* are generated (Meta MMS pcm, male);
 // Yoruba (male voice, Meta MMS) and the other Hausa clips (female voice, YarnGPT) are generated. See docs/VOICE_CLIPS.md.
 const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
-  "reg-who": { ig: "/audio/ig-1.mp3", ha: "/audio/ha-1.mp3?v=3", yo: "/audio/yo-1.mp3" },
-  "reg-where": { ig: "/audio/ig-2.mp3", ha: "/audio/ha-2.mp3?v=3", yo: "/audio/yo-2.mp3" },
-  "reg-bring": { ig: "/audio/ig-3.mp3", ha: "/audio/ha-5.mp3?v=3", yo: "/audio/yo-3.mp3" },
-  "pvc-collect": { ig: "/audio/ig-4.mp3", ha: "/audio/ha-6.mp3?v=3", yo: "/audio/yo-4.mp3" },
-  "pvc-lost": { ha: "/audio/ha-9.mp3", yo: "/audio/yo-5.mp3" },
-  "pvc-vote": { ha: "/audio/ha-10.mp3", yo: "/audio/yo-6.mp3" },
-  transfer: { ha: "/audio/ha-11.mp3", yo: "/audio/yo-7.mp3" },
-  unit: { ha: "/audio/ha-12.mp3", yo: "/audio/yo-8.mp3" },
-  hours: { ha: "/audio/ha-13.mp3", yo: "/audio/yo-9.mp3" },
-  steps: { ig: "/audio/ig-5.mp3", ha: "/audio/ha-3.mp3?v=3", yo: "/audio/yo-10.mp3" },
-  bvas: { ha: "/audio/ha-14.mp3", yo: "/audio/yo-11.mp3" },
-  secret: { ig: "/audio/ig-6.mp3", ha: "/audio/ha-7.mp3?v=3", yo: "/audio/yo-12.mp3" },
-  weather: { ha: "/audio/ha-15.mp3", yo: "/audio/yo-13.mp3" },
-  force: { ha: "/audio/ha-16.mp3", yo: "/audio/yo-14.mp3" },
-  assist: { ha: "/audio/ha-17.mp3", yo: "/audio/yo-15.mp3" },
-  women: { ha: "/audio/ha-18.mp3", yo: "/audio/yo-16.mp3" },
-  observers: { ha: "/audio/ha-19.mp3", yo: "/audio/yo-17.mp3" },
-  report: { ha: "/audio/ha-20.mp3", yo: "/audio/yo-18.mp3" },
-  older: { ig: "/audio/ig-7.mp3", ha: "/audio/ha-8.mp3?v=3", yo: "/audio/yo-19.mp3" },
-  see: { ha: "/audio/ha-4.mp3?v=3", yo: "/audio/yo-20.mp3" },
-  read: { ha: "/audio/ha-21.mp3", yo: "/audio/yo-21.mp3" },
-  walk: { ha: "/audio/ha-22.mp3", yo: "/audio/yo-22.mp3" },
+  "reg-who": { pcm: "/audio/pcm-1.mp3", ig: "/audio/ig-1.mp3", ha: "/audio/ha-1.mp3?v=3", yo: "/audio/yo-1.mp3" },
+  "reg-where": { pcm: "/audio/pcm-2.mp3", ig: "/audio/ig-2.mp3", ha: "/audio/ha-2.mp3?v=3", yo: "/audio/yo-2.mp3" },
+  "reg-bring": { pcm: "/audio/pcm-3.mp3", ig: "/audio/ig-3.mp3", ha: "/audio/ha-5.mp3?v=3", yo: "/audio/yo-3.mp3" },
+  "pvc-collect": { pcm: "/audio/pcm-4.mp3", ig: "/audio/ig-4.mp3", ha: "/audio/ha-6.mp3?v=3", yo: "/audio/yo-4.mp3" },
+  "pvc-lost": { ig: "/audio/ig-gen-pvc-lost.mp3", pcm: "/audio/pcm-5.mp3", ha: "/audio/ha-9.mp3", yo: "/audio/yo-5.mp3" },
+  "pvc-vote": { pcm: "/audio/pcm-6.mp3", ha: "/audio/ha-10.mp3", yo: "/audio/yo-6.mp3" },
+  transfer: { ig: "/audio/ig-gen-transfer.mp3", pcm: "/audio/pcm-7.mp3", ha: "/audio/ha-11.mp3", yo: "/audio/yo-7.mp3" },
+  unit: { pcm: "/audio/pcm-8.mp3", ha: "/audio/ha-12.mp3", yo: "/audio/yo-8.mp3" },
+  hours: { ig: "/audio/ig-gen-hours.mp3", pcm: "/audio/pcm-9.mp3", ha: "/audio/ha-13.mp3", yo: "/audio/yo-9.mp3" },
+  steps: { pcm: "/audio/pcm-10.mp3", ig: "/audio/ig-5.mp3", ha: "/audio/ha-3.mp3?v=3", yo: "/audio/yo-10.mp3" },
+  bvas: { ig: "/audio/ig-gen-bvas.mp3", pcm: "/audio/pcm-11.mp3", ha: "/audio/ha-14.mp3", yo: "/audio/yo-11.mp3" },
+  secret: { pcm: "/audio/pcm-12.mp3", ig: "/audio/ig-6.mp3", ha: "/audio/ha-7.mp3?v=3", yo: "/audio/yo-12.mp3" },
+  weather: { ig: "/audio/ig-gen-weather.mp3", pcm: "/audio/pcm-13.mp3", ha: "/audio/ha-15.mp3", yo: "/audio/yo-13.mp3" },
+  force: { pcm: "/audio/pcm-14.mp3", ha: "/audio/ha-16.mp3", yo: "/audio/yo-14.mp3" },
+  assist: { pcm: "/audio/pcm-15.mp3", ha: "/audio/ha-17.mp3", yo: "/audio/yo-15.mp3" },
+  women: { pcm: "/audio/pcm-16.mp3", ha: "/audio/ha-18.mp3", yo: "/audio/yo-16.mp3" },
+  observers: { pcm: "/audio/pcm-17.mp3", ha: "/audio/ha-19.mp3", yo: "/audio/yo-17.mp3" },
+  report: { pcm: "/audio/pcm-18.mp3", ha: "/audio/ha-20.mp3", yo: "/audio/yo-18.mp3" },
+  older: { pcm: "/audio/pcm-19.mp3", ig: "/audio/ig-7.mp3", ha: "/audio/ha-8.mp3?v=3", yo: "/audio/yo-19.mp3" },
+  see: { pcm: "/audio/pcm-20.mp3", ha: "/audio/ha-4.mp3?v=3", yo: "/audio/yo-20.mp3" },
+  read: { ig: "/audio/ig-gen-read.mp3", pcm: "/audio/pcm-21.mp3", ha: "/audio/ha-21.mp3", yo: "/audio/yo-21.mp3" },
+  walk: { pcm: "/audio/pcm-22.mp3", ha: "/audio/ha-22.mp3", yo: "/audio/yo-22.mp3" },
 };
+
+/** Stable key for a spoken text, so a recorded clip can be matched to the exact words on screen. */
+export function voiceKey(text: string): string {
+  const clean = text.normalize("NFC").replace(/\s+/g, " ").trim();
+  let h = 0x811c9dc5;
+  for (let i = 0; i < clean.length; i++) {
+    h ^= clean.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+/** The recorded clip for this text, if any: first the card clips, then clips matched by exact text. */
+export function clipFor(text: string, lang: Lang, clip?: string): string | undefined {
+  return (clip ? CLIPS[clip]?.[lang] : undefined) ?? VOICE_LINES[`${lang}:${voiceKey(text)}`];
+}
 
 export function Listen({ text, lang, clip }: { text: string; lang: Lang; clip?: string }) {
   const [on, setOn] = useState(false);
   const ref = useRef<HTMLAudioElement | null>(null);
   const spoken = lang === "en" || lang === "pcm";
-  // Recorded clips (Igbo, Hausa and Yoruba) play for their own language; English and Pidgin use the phone's voice.
-  const src = clip ? CLIPS[clip]?.[lang] : undefined;
+  // Recorded clips play for their own language. English, and Pidgin text without a clip, use the phone's voice.
+  const src = clipFor(text, lang, clip);
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+    const w = window as unknown as { __vvListen?: Map<string, { lang: Lang; text: string; clip?: string; src?: string }> };
+    (w.__vvListen ??= new Map()).set(`${lang}:${text}`, { lang, text, clip, src });
+  }
 
   useEffect(() => {
     setOn(false);

@@ -1,4 +1,4 @@
-const CACHE = "votevoice-guides-v5";
+const CACHE = "votevoice-guides-v6";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -22,16 +22,18 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   const guide = url.pathname.startsWith("/audio/") || url.pathname.startsWith("/poster/") || url.pathname.startsWith("/intro/") || url.pathname.startsWith("/art/") || url.pathname.startsWith("/brand/") || url.pathname === "/favicon.svg" || url.pathname === "/manifest.webmanifest";
   if (!guide) return;
+  // Network first, so new voice clips and pictures appear at once; the cache is only an offline fallback.
+  // Range requests (audio seeking) and partial responses are never cached.
+  if (request.headers.has("range")) return;
   event.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const hit = await cache.match(request);
-      const fresh = fetch(request)
-        .then((response) => {
-          if (response.ok) cache.put(request, response.clone());
-          return response;
-        })
-        .catch(() => hit);
-      return hit || fresh;
-    }),
+    fetch(request)
+      .then((response) => {
+        if (response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
+        }
+        return response;
+      })
+      .catch(() => caches.open(CACHE).then((cache) => cache.match(request)).then((hit) => hit || Response.error())),
   );
 });
