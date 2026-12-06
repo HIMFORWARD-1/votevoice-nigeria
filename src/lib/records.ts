@@ -96,6 +96,7 @@ const cleanPlace = (value: unknown): string =>
   String(value ?? "")
     .replace(/[^\p{L}\p{N} .,'/-]/gu, "")
     .replace(/\d{6,}/g, "")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, 60);
 

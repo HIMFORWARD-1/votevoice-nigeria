@@ -82,20 +82,28 @@ export const askServer = createServerFn({ method: "POST" })
       return { ...base, text: local.text, factIds: [], sources: [] as SourceRef[], abstained: true, engine: "saved-facts" as Engine, model: "" };
     }
 
-    // 1. The question matches a saved fact: Gemini only rewrites that fact simply, in the chosen language.
+    // 1. The question matches a saved fact: Gemini rewrites it simply in the chosen language. It may add a
+    //    confirmed INEC notice (newer and more specific, e.g. dates or phone numbers), but nothing else.
     if (!local.abstained) {
+      const matched = `[${local.factIds.join(", ") || "saved"}] ${local.text}`;
       const chat = await askGemini({
-        system: `${NEUTRALITY_RULES}\n\nTask: rewrite ONLY the FACTS below as a short answer to the question, in ${LANGUAGE_NAMES[lang]}. Maximum 90 words. Do not add anything that is not in the FACTS.`,
-        prompt: `Question: ${clean.text}\n\nFACTS:\n${local.text}`,
-        maxTokens: 500,
+        system: `${NEUTRALITY_RULES}\n\nTask: answer the question in ${LANGUAGE_NAMES[lang]} using ONLY the FACTS. Start from the SAVED FACT. If a CONFIRMED INEC NOTICE answers the question more exactly (dates, places, phone numbers), use it, because it is newer. Maximum 90 words, simple words. Reply as JSON: {"answer": string, "fact_ids": string[]} where fact_ids lists every [id] you used.`,
+        prompt: `Question: ${clean.text}\n\nSAVED FACT:\n${matched}\n\nCONFIRMED INEC NOTICES:\n${confirmedFactsText()}`,
+        json: true,
+        maxTokens: 700,
       });
-      const polished = chat && safeText(chat.text) ? chat.text : null;
+      const parsed = chat ? parseJson<{ answer?: string; fact_ids?: string[] }>(chat.text) : null;
+      const answer = (parsed?.answer ?? "").trim();
+      const polished = answer && safeText(answer) ? answer : null;
+      const known = new Set([...local.factIds, ...CONFIRMED_FACTS.map((f) => f.id)]);
+      const used = (parsed?.fact_ids ?? []).filter((id) => known.has(id));
+      const ids = polished ? [...new Set([...local.factIds, ...used])].slice(0, 4) : local.factIds;
       void log({ kind: "event", event: "ask", language: lang, topic: local.topic });
       return {
         ...base,
         text: polished ?? local.text,
-        factIds: local.factIds,
-        sources: factSources(local.factIds, lang),
+        factIds: ids,
+        sources: factSources(ids, lang),
         abstained: false,
         engine: (polished ? "gemini" : "saved-facts") as Engine,
         model: polished ? chat!.model : "",

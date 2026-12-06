@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { t } from "@/content/ui";
 import { ONLY_INEC } from "@/content/inec-notes";
 import { reasonFor, VERDICT_WORD } from "@/content/reasons";
-import { p, say, type Lang } from "@/content/lang";
+import { p, say, type Lang, type Pack } from "@/content/lang";
 import { Checking, inputClass, Listen, TRY_AGAIN, withTimeout } from "@/components/blocks";
 import { HumanNote } from "@/components/facts-view";
 import { rumourServer, type SourceRef } from "@/lib/civic.functions";
@@ -78,6 +78,15 @@ type View = {
   resultsClaim: boolean;
   sources: SourceRef[];
 };
+
+const AI_CHECKED: Pack = p(
+  "Checked against confirmed INEC facts",
+  "We check am against INEC confirmed facts",
+  "Enyochara ya na eziokwu INEC kwadoro",
+  "An duba shi da tabbatattun bayanan INEC",
+  "A ṣàyẹ̀wò rẹ̀ pẹ̀lú òtítọ́ INEC tí a jẹ́rìísí",
+);
+const FOR_REVIEW: Pack = p("for review", "make person review am", "maka nyocha", "don dubawa", "fún àyẹ̀wò");
 
 function RumourPage() {
   const [prefs] = useA11y();
@@ -166,6 +175,7 @@ function RumourPage() {
     ? `VoteVoice Nigeria (demo, not a ruling): ${say(VERDICT_WORD[view.confirmed && view.decision.datasetLabel === "false" ? "not_sure" : view.decision.verdict], view.answerLang)}. ${view.reason} Confirm: https://www.inecnigeria.org`
     : "";
 
+  const aiChecked = view != null && view.engine === "gemini" && !view.resultsClaim;
   return (
     <div className="flex flex-col gap-4">
       <figure>
@@ -216,25 +226,29 @@ function RumourPage() {
       {error ? <p className="text-sm text-clay" role="alert">{error}</p> : null}
       {view ? (
         <article className="rounded-card border border-line bg-card p-4">
-          <p className="text-sm font-semibold uppercase tracking-wide text-muted">{t(lang, "demoData")}</p>
+          <p className="text-sm font-semibold uppercase tracking-wide text-muted">
+            {aiChecked ? say(AI_CHECKED, view.answerLang) : t(lang, "demoData")}
+          </p>
           <h2 className="mt-1 font-serif text-2xl">
             {view.resultsClaim
               ? say(NOT_VERIFIED, view.answerLang)
               : view.confirmed && view.decision.datasetLabel === "false"
               ? "Suggestion kept. Still not a ruling."
-              : view.decision.needsReview
+              : aiChecked && view.decision.verdict !== "not_sure"
+                ? `${say(VERDICT_WORD[view.decision.verdict], view.answerLang)} · ${say(FOR_REVIEW, view.answerLang)}`
+                : view.decision.needsReview
                 ? t(view.answerLang, "reviewFirst")
                 : say(VERDICT_WORD[view.decision.verdict], view.answerLang)}
           </h2>
           <p className="mt-2 leading-relaxed">{view.reason}</p>
           <p className="mt-2 text-sm">{t(view.answerLang, "notRuling")}</p>
           <p className="mt-2 font-semibold leading-relaxed">{say(ONLY_INEC, view.answerLang)}</p>
-          <p className="mt-2 text-sm text-muted">
-            Confidence {Math.round(view.decision.confidence * 100)}%. Harm rank {view.decision.harm}.{" "}
-            {view.decision.claim
-              ? `Nearest synthetic claim ${view.decision.claim.claim_id} (${view.decision.datasetLabel}).`
-              : "No close synthetic claim."}
-          </p>
+          {view.decision.claim ? (
+            <p className="mt-2 text-sm text-muted">
+              Practice-pack match {Math.round(view.decision.confidence * 100)}%. Harm rank {view.decision.harm}. Nearest synthetic claim{" "}
+              {view.decision.claim.claim_id} ({view.decision.datasetLabel}).
+            </p>
+          ) : null}
           {view.decision.claim ? (
             <p className="mt-2 text-sm">
               {say(EVIDENCE_WORD, view.answerLang)}: {evidenceLine(view.decision.claim.text, view.answerLang)}
