@@ -19,7 +19,7 @@ export default defineConfig(({ command, isPreview }) => ({
                   "X-Content-Type-Options": "nosniff",
                   "X-Frame-Options": "DENY",
                   "Referrer-Policy": "strict-origin-when-cross-origin",
-                  "Permissions-Policy": "geolocation=(), microphone=(), payment=()",
+                  "Permissions-Policy": "geolocation=(), microphone=(self), payment=()",
                   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
                 },
               },

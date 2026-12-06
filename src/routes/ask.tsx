@@ -31,7 +31,16 @@ function AskPage() {
   const [sources, setSources] = useState<SourceRef[]>([]);
   const [thanks, setThanks] = useState(false);
   const [hearing, setHearing] = useState(false);
-  const mic = useMic(setText, lang, setHearing);
+  const [micFail, setMicFail] = useState(false);
+  const mic = useMic(
+    setText,
+    lang,
+    (on) => {
+      setHearing(on);
+      if (on) setMicFail(false);
+    },
+    () => setMicFail(true),
+  );
   const faq = loadPack().faq.slice(0, 6);
 
   async function submit(question: string) {
@@ -47,14 +56,23 @@ function AskPage() {
         setEngine("saved");
         setModel("");
         setSources([]);
-        setError(result.error === "rate" ? "Please wait a minute and try again." : "That message was blocked. Try a short question with no links.");
+        setError(
+          result.error === "rate"
+            ? "Please wait a minute and try again."
+            : "That message was blocked. Try a short question with no links.",
+        );
       } else {
         setAnswer(result.text);
         setSource(result.source);
         setEngine(result.engine);
         setModel(result.model);
         setSources(result.sources);
-        keepLocal({ kind: "event", event: result.abstained && result.topic === "gap" ? "ask_gap" : "ask", language: lang, topic: result.topic });
+        keepLocal({
+          kind: "event",
+          event: result.abstained && result.topic === "gap" ? "ask_gap" : "ask",
+          language: lang,
+          topic: result.topic,
+        });
         if (result.abstained) {
           update((current) => ({
             ...current,
@@ -83,7 +101,11 @@ function AskPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <img src="/art/guide.jpg" alt="" className="art guide-bob h-16 w-16 rounded-full border border-line object-cover" />
+        <img
+          src="/art/guide.jpg"
+          alt=""
+          className="art guide-bob h-16 w-16 rounded-full border border-line object-cover"
+        />
         <h1 className="font-serif text-3xl">{t(lang, "askCta")}</h1>
       </div>
       <p data-read>{t(lang, "askHint")}</p>
@@ -96,35 +118,84 @@ function AskPage() {
       >
         <label className="hp">
           {t(lang, "honeypot")}
-          <input value={company} onChange={(event) => setCompany(event.target.value)} tabIndex={-1} autoComplete="off" />
+          <input
+            value={company}
+            onChange={(event) => setCompany(event.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+          />
         </label>
         <label className="flex flex-col gap-1 font-semibold">
           Question
-          <textarea className={`${inputClass} min-h-28`} value={text} maxLength={500} onChange={(event) => setText(event.target.value)} />
+          <textarea
+            className={`${inputClass} min-h-28`}
+            value={text}
+            maxLength={500}
+            onChange={(event) => setText(event.target.value)}
+          />
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="min-h-11 rounded-full bg-green px-4 font-semibold text-on-green disabled:opacity-70" disabled={pending}>
+          <button
+            type="submit"
+            className="min-h-11 rounded-full bg-green px-4 font-semibold text-on-green disabled:opacity-70"
+            disabled={pending}
+          >
             {pending ? <Checking /> : t(lang, "send")}
           </button>
-          <button type="button" className="min-h-11 rounded-full border border-line bg-card px-4 font-semibold" aria-label="Microphone" aria-pressed={hearing} disabled={!mic.allowed} onClick={mic.start}>
+          <button
+            type="button"
+            className="min-h-11 rounded-full border border-line bg-card px-4 font-semibold"
+            aria-label="Microphone"
+            aria-pressed={hearing}
+            disabled={!mic.allowed}
+            onClick={mic.start}
+          >
             {hearing ? t(lang, "micOn") : "Mic"}
           </button>
         </div>
         <p className="text-base font-semibold" role="status">
-          {mic.allowed ? (hearing ? t(lang, "micOn") : "") : t(lang, "micLimit")}
+          {mic.allowed
+            ? hearing
+              ? t(lang, "micOn")
+              : micFail
+                ? "The microphone is not available on this phone or browser. Please type your question."
+                : ""
+            : t(lang, "micLimit")}
         </p>
       </form>
       <div className="flex flex-col gap-2">
         {faq.map((row) => {
-          const q = lang === "pcm" ? row.pcm_draft : lang === "ha" ? row.ha : lang === "yo" ? row.yo : lang === "ig" ? row.ig : row.en;
+          const q =
+            lang === "pcm"
+              ? row.pcm_draft
+              : lang === "ha"
+                ? row.ha
+                : lang === "yo"
+                  ? row.yo
+                  : lang === "ig"
+                    ? row.ig
+                    : row.en;
           return (
-            <button key={row.faq_id} type="button" className="min-h-11 rounded-card border border-line bg-sage px-3 text-left text-sm font-semibold disabled:opacity-70" disabled={pending} onClick={() => { setText(q); void submit(q); }}>
+            <button
+              key={row.faq_id}
+              type="button"
+              className="min-h-11 rounded-card border border-line bg-sage px-3 text-left text-sm font-semibold disabled:opacity-70"
+              disabled={pending}
+              onClick={() => {
+                setText(q);
+                void submit(q);
+              }}
+            >
               {q}
             </button>
           );
         })}
       </div>
-      {error ? <p className="text-sm text-clay" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="text-sm text-clay" role="alert">
+          {error}
+        </p>
+      ) : null}
       {answer ? (
         <article className="rounded-card border border-line bg-card p-4">
           <p className="leading-relaxed whitespace-pre-wrap">{answer}</p>
@@ -134,7 +205,12 @@ function AskPage() {
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {sources.map((item) => (
                   <li key={item.id}>
-                    <a className="font-semibold text-green underline" href={item.url} target="_blank" rel="noopener noreferrer">
+                    <a
+                      className="font-semibold text-green underline"
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       {item.label}
                     </a>
                   </li>
@@ -144,7 +220,9 @@ function AskPage() {
           ) : null}
           {source ? <p className="mt-3 text-sm text-muted">{source}</p> : null}
           <p className="mt-1 text-sm text-muted">
-            {engine === "saved" || engine === "saved-facts" ? t(lang, "offlineAi") : `${t(lang, "polished")} Google Gemini (${model}).`}
+            {engine === "saved" || engine === "saved-facts"
+              ? t(lang, "offlineAi")
+              : `${t(lang, "polished")} Google Gemini (${model}).`}
           </p>
           <p className="mt-2 text-sm">{t(lang, "notRuling")}</p>
           <Listen text={answer} lang={lang} />
@@ -155,7 +233,10 @@ function AskPage() {
                 type="button"
                 className="min-h-11 rounded-full border border-line px-3 text-sm font-semibold"
                 onClick={() => {
-                  update((current) => ({ ...current, wrong: { ...current.wrong, [item]: (current.wrong[item] ?? 0) + 1 } }));
+                  update((current) => ({
+                    ...current,
+                    wrong: { ...current.wrong, [item]: (current.wrong[item] ?? 0) + 1 },
+                  }));
                   setThanks(true);
                 }}
               >
