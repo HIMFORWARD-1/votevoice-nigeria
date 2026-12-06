@@ -1,12 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
-import { answerFromFacts, SOURCE_LINE } from "@/content/facts";
+import { answerFromFacts, DONT_KNOW, FACTS, SOURCE_LINE } from "@/content/facts";
+import { BANNED_WORDS, CONFIRMED_FACTS, LANGUAGE_NAMES, NEUTRALITY_RULES, confirmedFactsText } from "@/content/ai-policy";
 import { say, type Lang } from "@/content/lang";
 import { reasonFor } from "@/content/reasons";
 import { loadPack } from "@/lib/datasets";
+import { askGemini, geminiConfigured, parseJson } from "@/lib/gemini.server";
 import { allowRequest, cleanMessage, looksPolitical } from "@/lib/guard";
 import { decide, type MatchDecision } from "@/lib/match";
+import { rumourTopic, sanitizeRecord, type AnyRecord, type LiveStats } from "@/lib/records";
+import { resultsClaim } from "@/lib/results-claim";
+import { insertRecord, readInsights, storeConfigured } from "@/lib/store.server";
 
-type Engine = "saved-facts" | "gemini" | "server-model";
+type Engine = "saved-facts" | "gemini";
 
 const LANGS = new Set(["en", "pcm", "ig", "ha", "yo"]);
 
@@ -14,122 +19,124 @@ function asLang(value: unknown): Lang {
   return LANGS.has(String(value)) ? (value as Lang) : "en";
 }
 
-type Chat = { text: string; engine: Engine };
+export type SourceRef = { id: string; label: string; url: string };
 
-async function complete(system: string, user: string): Promise<Chat | null> {
-  const gemini = process.env.GEMINI_API_KEY;
-  if (gemini) {
-    try {
-      const res = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": gemini },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: `${system}\n\n${user}` }] }],
-            generationConfig: { maxOutputTokens: 280, temperature: 0.2 },
-          }),
-        },
-      );
-      if (res.ok) {
-        const body = (await res.json()) as {
-          candidates?: { content?: { parts?: { text?: string }[] } }[];
-        };
-        const text = body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
-        if (text) return { text, engine: "gemini" };
-      }
-    } catch {
-      /* fall through */
+const INEC_URL = "https://www.inecnigeria.org";
+
+function factSources(ids: string[], lang: Lang): SourceRef[] {
+  const out: SourceRef[] = [];
+  for (const id of ids) {
+    const fact = FACTS.find((item) => item.id === id);
+    if (fact) {
+      out.push({ id, label: `${say(fact.title, lang)} (${fact.date})`, url: INEC_URL });
+      continue;
+    }
+    const confirmed = CONFIRMED_FACTS.find((item) => item.id === id);
+    if (confirmed) {
+      const url = confirmed.source.startsWith("inecnigeria") ? INEC_URL : "https://www.inecnigeria.org/the-constitution/";
+      out.push({ id, label: `${confirmed.text.split(". ")[0]} (${confirmed.source}, ${confirmed.date})`, url });
     }
   }
-  const xai = process.env.XAI_API_KEY;
-  if (xai) {
-    try {
-      const res = await fetch("https://api.x.ai/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${xai}` },
-        body: JSON.stringify({
-          model: "grok-4.5",
-          max_tokens: 280,
-          temperature: 0.2,
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-        }),
-      });
-      if (res.ok) {
-        const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-        const text = body.choices?.[0]?.message?.content?.trim();
-        if (text) return { text, engine: "server-model" };
-      }
-    } catch {
-      /* fall through */
-    }
-  }
-  return null;
+  return out;
 }
-
-const SYSTEM = `You are VoteVoice Nigeria, a neutral voter-education helper.
-Rewrite ONLY the facts you are given, in the language requested.
-Use simple words. Maximum 80 words.
-Do not add steps, dates, phone numbers, places, parties, or candidates.
-Do not predict or announce results. Do not say you are official or approved.
-If the facts do not answer the question, reply with exactly ABSTAIN.`;
 
 function safeText(text: string): boolean {
-  return !looksPolitical(text) && !/\b(winner|vote count|official ruling|approved by)\b/i.test(text);
+  return !looksPolitical(text) && !BANNED_WORDS.test(text) && !/\bABSTAIN\b/.test(text);
 }
+
+function savedFactsText(): string {
+  return FACTS.map((fact) => `[${fact.id}] ${fact.title.en}: ${fact.body.en} (Date: ${fact.date})`).join("\n");
+}
+
+async function log(record: AnyRecord): Promise<boolean> {
+  const clean = sanitizeRecord(record);
+  if (!clean) return false;
+  return insertRecord(clean);
+}
+
+/** Server status, for the judges page and the About panel. No secrets. */
+export const statusServer = createServerFn({ method: "GET" }).handler(async () => ({
+  ai: geminiConfigured(),
+  database: storeConfigured(),
+}));
 
 export const askServer = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const row = (input ?? {}) as { question?: unknown; lang?: unknown; company?: unknown };
-    return {
-      question: String(row.question ?? ""),
-      lang: asLang(row.lang),
-      company: String(row.company ?? ""),
-    };
+    return { question: String(row.question ?? ""), lang: asLang(row.lang), company: String(row.company ?? "") };
   })
   .handler(async ({ data }) => {
     if (data.company) return { ok: false as const, error: "blocked" as const };
-    if (!allowRequest("ask", 40)) {
-      return { ok: false as const, error: "rate" as const };
-    }
+    if (!allowRequest("ask", 40)) return { ok: false as const, error: "rate" as const };
     const clean = cleanMessage(data.question, { allowLinks: false });
     if (!clean.ok) return { ok: false as const, error: clean.error };
-    const local = answerFromFacts(clean.text, data.lang);
-    if (local.abstained) {
+    const lang = data.lang;
+    const local = answerFromFacts(clean.text, lang);
+    const base = {
+      ok: true as const,
+      topic: local.topic,
+      source: say(SOURCE_LINE, lang),
+    };
+
+    if (local.political) {
+      return { ...base, text: local.text, factIds: [], sources: [] as SourceRef[], abstained: true, engine: "saved-facts" as Engine, model: "" };
+    }
+
+    // 1. The question matches a saved fact: Gemini only rewrites that fact simply, in the chosen language.
+    if (!local.abstained) {
+      const chat = await askGemini({
+        system: `${NEUTRALITY_RULES}\n\nTask: rewrite ONLY the FACTS below as a short answer to the question, in ${LANGUAGE_NAMES[lang]}. Maximum 90 words. Do not add anything that is not in the FACTS.`,
+        prompt: `Question: ${clean.text}\n\nFACTS:\n${local.text}`,
+        maxTokens: 500,
+      });
+      const polished = chat && safeText(chat.text) ? chat.text : null;
+      void log({ kind: "event", event: "ask", language: lang, topic: local.topic });
       return {
-        ok: true as const,
-        text: local.text,
+        ...base,
+        text: polished ?? local.text,
         factIds: local.factIds,
-        topic: local.topic,
-        abstained: true,
-        engine: "saved-facts" as const,
-        source: say(SOURCE_LINE, data.lang),
+        sources: factSources(local.factIds, lang),
+        abstained: false,
+        engine: (polished ? "gemini" : "saved-facts") as Engine,
+        model: polished ? chat!.model : "",
       };
     }
-    const chat = await complete(
-      SYSTEM,
-      `Language: ${data.lang}\nQuestion: ${clean.text}\nFACTS:\n${local.text}`,
-    );
-    const polished = chat && !/ABSTAIN/i.test(chat.text) && safeText(chat.text) ? chat.text : null;
-    return {
-      ok: true as const,
-      text: polished ?? local.text,
-      factIds: local.factIds,
-      topic: local.topic,
-      abstained: false,
-      engine: polished ? chat!.engine : ("saved-facts" as const),
-      source: say(SOURCE_LINE, data.lang),
-    };
+
+    // 2. No close saved fact: Gemini may answer, grounded only on the saved facts and the confirmed INEC facts.
+    const chat = await askGemini({
+      system: `${NEUTRALITY_RULES}\n\nTask: answer the voter's question using ONLY the FACTS. Reply as JSON: {"abstain": boolean, "answer": string, "fact_ids": string[]}. Write "answer" in ${LANGUAGE_NAMES[lang]}, at most 90 words, simple words. "fact_ids" lists the [ids] you used. If the FACTS do not clearly answer, set abstain to true and answer to "".`,
+      prompt: `Question: ${clean.text}\n\nFACTS (saved voter-education notes):\n${savedFactsText()}\n\nFACTS (confirmed INEC notices):\n${confirmedFactsText()}`,
+      json: true,
+      maxTokens: 700,
+    });
+    const parsed = chat ? parseJson<{ abstain?: boolean; answer?: string; fact_ids?: string[] }>(chat.text) : null;
+    const known = new Set([...FACTS.map((f) => f.id), ...CONFIRMED_FACTS.map((f) => f.id)]);
+    const ids = (parsed?.fact_ids ?? []).filter((id) => known.has(id)).slice(0, 3);
+    const answer = (parsed?.answer ?? "").trim();
+    if (parsed && !parsed.abstain && answer && ids.length > 0 && safeText(answer)) {
+      void log({ kind: "event", event: "ask", language: lang, topic: "grounded" });
+      return { ...base, text: answer, factIds: ids, sources: factSources(ids, lang), abstained: false, engine: "gemini" as Engine, model: chat!.model };
+    }
+    void log({ kind: "event", event: "ask_gap", language: lang, topic: "gap" });
+    return { ...base, text: say(DONT_KNOW, lang), factIds: [], sources: [] as SourceRef[], abstained: true, engine: "saved-facts" as Engine, model: "" };
   });
 
 export type RumourPayload = {
   decision: MatchDecision;
   reason: string;
   engine: Engine;
+  model: string;
+  resultsClaim: boolean;
+  sources: SourceRef[];
   links: { host: string; official: boolean }[];
+};
+
+const RESULTS_REASON: Record<Lang, string> = {
+  en: "Not verified. This message talks about election results or a winner. Only INEC declares election results. Check the polling unit sheets on irev.inecnigeria.org and INEC's announcements on inecnigeria.org.",
+  pcm: "E never verify. This message dey talk about election result or who win. Na only INEC fit announce election result. Check polling unit sheet for irev.inecnigeria.org and INEC announcement for inecnigeria.org.",
+  ig: "Akwadobeghị ya. Ozi a na-ekwu maka nsonaazụ ntuli aka ma ọ bụ onye meriri. Naanị INEC na-ekwupụta nsonaazụ ntuli aka. Lelee akwụkwọ nsonaazụ na irev.inecnigeria.org na ọkwa INEC na inecnigeria.org.",
+  ha: "Ba a tabbatar ba. Wannan saƙo yana magana game da sakamakon zaɓe ko wanda ya ci. INEC kaɗai ke bayyana sakamakon zaɓe. Duba takardun sakamako a irev.inecnigeria.org da sanarwar INEC a inecnigeria.org.",
+  yo: "A kò tíì jẹ́rìísí rẹ̀. Ìfiránṣẹ́ yìí ń sọ nípa èsì ìdìbò tàbí ẹni tó borí. INEC nìkan ló ń kéde èsì ìdìbò. Ṣàyẹ̀wò ìwé èsì lórí irev.inecnigeria.org àti ìkéde INEC lórí inecnigeria.org.",
 };
 
 export const rumourServer = createServerFn({ method: "POST" })
@@ -142,24 +149,107 @@ export const rumourServer = createServerFn({ method: "POST" })
     if (!allowRequest("rumour", 40)) return { ok: false as const, error: "rate" as const };
     const clean = cleanMessage(data.text, { allowLinks: true });
     if (!clean.ok) return { ok: false as const, error: clean.error };
-    if (looksPolitical(clean.text)) {
-      return { ok: false as const, error: "politics" as const };
-    }
+    const lang = data.lang;
+    const links = clean.links.map((link) => ({ host: link.host, official: link.official }));
+    const unofficial = links.some((link) => !link.official);
     const decision = decide(clean.text, loadPack().claims);
-    const base = reasonFor(decision, data.lang);
-    const chat = await complete(
-      "Translate the NOTE into the requested language. Do not change the meaning. Do not add a verdict. Do not name any party or candidate. Maximum 70 words. Output only the translation.",
-      `Language: ${data.lang}\nNOTE:\n${base}`,
-    );
-    const reason = chat && safeText(chat.text) ? chat.text : base;
+
+    // Any claim that a result is out or someone has won: never judged, always "not verified".
+    if (resultsClaim(clean.text)) {
+      const held: MatchDecision = { ...decision, verdict: "not_sure", needsReview: true, reviewReason: "unverifiable" };
+      void log({ kind: "rumour", topic: "results", verdict: "results_claim", language: lang, unofficial_link: unofficial });
+      return {
+        ok: true as const,
+        decision: held,
+        reason: RESULTS_REASON[lang],
+        engine: "saved-facts" as Engine,
+        model: "",
+        resultsClaim: true,
+        sources: factSources(["inec-only-declares"], lang),
+        links,
+      } satisfies { ok: true } & RumourPayload;
+    }
+    if (looksPolitical(clean.text)) return { ok: false as const, error: "politics" as const };
+
+    const base = reasonFor(decision, lang);
+    let final: MatchDecision = decision;
+    let reason = base;
+    let engine: Engine = "saved-facts";
+    let model = "";
+    let ids: string[] = [];
+
+    const chat = await askGemini({
+      system: `${NEUTRALITY_RULES}\n\nTask: a voter forwarded a message. Compare it ONLY with the FACTS and the NEAREST PRACTICE NOTE. Reply as JSON: {"verdict": "true" | "misleading" | "not_sure", "reason": string, "fact_ids": string[]}.\n- "true" only if the FACTS clearly support the message.\n- "misleading" only if the FACTS clearly contradict it.\n- otherwise "not_sure".\nWrite "reason" in ${LANGUAGE_NAMES[lang]}, at most 70 words, neutral, starting with what the official facts say. Never use the words fraud, rigged or fake result. "fact_ids" lists the [ids] used.`,
+      prompt: `MESSAGE:\n${clean.text}\n\nFACTS (saved voter-education notes):\n${savedFactsText()}\n\nFACTS (confirmed INEC notices):\n${confirmedFactsText()}\n\nNEAREST PRACTICE NOTE (synthetic dataset, label "${decision.datasetLabel ?? "none"}", similarity ${Math.round(decision.confidence * 100)}%):\n${decision.claim?.text ?? "none"}`,
+      json: true,
+      maxTokens: 600,
+    });
+    const parsed = chat ? parseJson<{ verdict?: string; reason?: string; fact_ids?: string[] }>(chat.text) : null;
+    const known = new Set([...FACTS.map((f) => f.id), ...CONFIRMED_FACTS.map((f) => f.id)]);
+    if (parsed?.reason && safeText(parsed.reason)) {
+      ids = (parsed.fact_ids ?? []).filter((id) => known.has(id)).slice(0, 3);
+      const aiVerdict = parsed.verdict === "true" || parsed.verdict === "misleading" ? parsed.verdict : "not_sure";
+      // A confident match in the practice pack keeps its verdict. Otherwise the AI verdict is used only when it cites a fact.
+      if (decision.verdict === "not_sure" && aiVerdict !== "not_sure" && ids.length > 0) {
+        final = { ...decision, verdict: aiVerdict, needsReview: true, reviewReason: "low_confidence" };
+      }
+      reason = parsed.reason.trim();
+      engine = "gemini";
+      model = chat!.model;
+    }
+    void log({ kind: "rumour", topic: rumourTopic(clean.text), verdict: final.verdict, language: lang, unofficial_link: unofficial });
     const payload: RumourPayload = {
-      decision,
+      decision: final,
       reason,
-      engine: chat && safeText(chat.text) ? chat.engine : "saved-facts",
-      links: clean.links.map((link) => ({ host: link.host, official: link.official })),
+      engine,
+      model,
+      resultsClaim: false,
+      sources: ids.length ? factSources(ids, lang) : [{ id: "inec", label: "inecnigeria.org", url: INEC_URL }],
+      links,
     };
     return { ok: true as const, ...payload };
   });
+
+export type SheetSummary = {
+  lang: Lang;
+  lines: string[];
+  flagged: number;
+};
+
+/** Plain-language explanation of a result-sheet check. Numbers in, words out. Never says who won. */
+export const explainSheetServer = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const row = (input ?? {}) as { lines?: unknown; lang?: unknown; flagged?: unknown };
+    const lines = Array.isArray(row.lines) ? row.lines.map((line) => String(line).slice(0, 200)).slice(0, 20) : [];
+    return { lines, lang: asLang(row.lang), flagged: Number(row.flagged) || 0 };
+  })
+  .handler(async ({ data }) => {
+    if (!allowRequest("explain", 30)) return { ok: false as const, error: "rate" as const };
+    const chat = await askGemini({
+      system: `${NEUTRALITY_RULES}\n\nTask: explain the result of an arithmetic check on a polling unit result sheet (Form EC8A) to an ordinary voter, in ${LANGUAGE_NAMES[data.lang]}. At most 80 words, 3 or 4 short sentences. Say which boxes need a second look and why, in simple words. Party names are only labels: do not mention who has more votes. If nothing is flagged, say the figures add up. End by saying this is a check for review only and only INEC declares results.`,
+      prompt: `CHECK RESULTS (${data.flagged} flagged):\n${data.lines.join("\n")}`,
+      maxTokens: 500,
+    });
+    if (chat && safeText(chat.text)) return { ok: true as const, text: chat.text, model: chat.model };
+    return { ok: false as const, error: "unavailable" as const };
+  });
+
+/** Save one anonymous record. Returns where it was stored. */
+export const recordServer = createServerFn({ method: "POST" })
+  .validator((input: unknown) => input)
+  .handler(async ({ data }) => {
+    if (!allowRequest("record", 60)) return { ok: false as const, stored: "none" as const };
+    const clean = sanitizeRecord(data);
+    if (!clean) return { ok: false as const, stored: "none" as const };
+    const saved = await insertRecord(clean);
+    return { ok: true as const, stored: saved ? ("database" as const) : ("none" as const) };
+  });
+
+/** Aggregated counts from the shared database, if one is connected. */
+export const insightsServer = createServerFn({ method: "GET" }).handler(async (): Promise<{ stats: LiveStats | null; database: boolean }> => {
+  if (!allowRequest("insights", 60)) return { stats: null, database: storeConfigured() };
+  return { stats: await readInsights(90), database: storeConfigured() };
+});
 
 export const briefServer = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
@@ -168,25 +258,29 @@ export const briefServer = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     if (data.company) return { ok: false as const, error: "blocked" as const };
-    if (!allowRequest("brief", 4)) return { ok: false as const, error: "rate" as const };
-    const chat = await complete(
-      "Write a weekly brief of at most 120 words from NUMBERS only. Plain English. No parties, no candidates, no vote totals, no claim that anything is confirmed. Start with the sentence: AI-generated summary, review before use. Mention that the figures are synthetic demo data.",
-      `NUMBERS:\n${data.numbers}`,
-    );
-    if (!chat) {
+    if (!allowRequest("brief", 6)) return { ok: false as const, error: "rate" as const };
+    const chat = await askGemini({
+      system: `${NEUTRALITY_RULES}\n\nTask: write a weekly brief of at most 140 words from NUMBERS only, for journalists, observers and voter-education teams. Plain English. Key trends, top rumour topics, information gaps, two suggested actions. No parties, no candidates, no vote totals, no claim that anything is confirmed. Start with the sentence: AI-generated summary, review before use. Say which figures are synthetic demo data and which are live counts.`,
+      prompt: `NUMBERS:\n${data.numbers}`,
+      maxTokens: 700,
+    });
+    if (!chat || !safeText(chat.text)) {
       return {
         ok: true as const,
-        text: "AI-generated summary, review before use. The server model is unavailable, so this brief was not written. Use the charts, which are synthetic demo data.",
+        text: "AI-generated summary, review before use. The AI service is not available right now, so this brief was not written. Please use the charts above.",
         engine: "saved-facts" as const,
       };
     }
-    return { ok: true as const, text: chat.text, engine: chat.engine };
+    return { ok: true as const, text: chat.text, engine: "gemini" as const, model: chat.model };
   });
 
 export function channelReply(text: string, lang: Lang): { reply: string } {
   const clean = cleanMessage(text, { allowLinks: true });
   if (!clean.ok) {
     return { reply: "Message blocked. Send a short question with no script. Max 500 characters." };
+  }
+  if (resultsClaim(clean.text)) {
+    return { reply: "Not verified. Only INEC declares election results. Check irev.inecnigeria.org and inecnigeria.org." };
   }
   if (looksPolitical(clean.text)) {
     return { reply: "VoteVoice does not take sides or predict results. Check inecnigeria.org." };
@@ -198,7 +292,7 @@ export function channelReply(text: string, lang: Lang): { reply: string } {
       decision.verdict === "true" ? "True (not a ruling)" : decision.verdict === "misleading" ? "Misleading (not a ruling)" : "Not sure - verify";
     const extra = clean.links.some((link) => !link.official) ? " Unofficial link. Do not open or pay." : "";
     return {
-      reply: `${label}. ${reasonFor(decision, lang)} Source: synthetic pack + saved notes.${extra} inecnigeria.org`.slice(0, 320),
+      reply: `${label}. ${reasonFor(decision, lang)} Source: practice pack and saved notes.${extra} inecnigeria.org`.slice(0, 320),
     };
   }
   const local = answerFromFacts(clean.text, lang);
