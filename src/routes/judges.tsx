@@ -94,7 +94,7 @@ function JudgesPage() {
             brief) and the <Link className={linkClass} to="/result-check">Result Sheet Checker</Link>.
           </li>
           <li>
-            Inclusion: five languages, Listen buttons, recorded Igbo and Hausa clips, large text, high contrast, easy words, low-data mode,{" "}
+            Inclusion: five languages, Listen buttons, Yoruba and Hausa voice clips on every guide card and Igbo recordings on key steps, large text, high contrast, easy words, low-data mode,{" "}
             <Link className={linkClass} to="/practice">practice voting</Link>, the <Link className={linkClass} to="/poster">community poster</Link> and{" "}
             <Link className={linkClass} to="/inclusion">extra support</Link>.
           </li>

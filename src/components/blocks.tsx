@@ -29,22 +29,38 @@ export function stopSpeak() {
   window.speechSynthesis?.cancel();
 }
 
+// Recorded voice clips by card id. Igbo and the first eight Hausa clips are human recordings;
+// Yoruba (male voice, Meta MMS) and the other Hausa clips (female voice, YarnGPT) are generated. See docs/VOICE_CLIPS.md.
 const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
-  "reg-who": { ig: "/audio/ig-1.mp3", ha: "/audio/ha-1.mp3?v=3" },
-  "reg-where": { ig: "/audio/ig-2.mp3", ha: "/audio/ha-2.mp3?v=3" },
-  "reg-bring": { ig: "/audio/ig-3.mp3", ha: "/audio/ha-5.mp3?v=3" },
-  "pvc-collect": { ig: "/audio/ig-4.mp3", ha: "/audio/ha-6.mp3?v=3" },
-  steps: { ig: "/audio/ig-5.mp3", ha: "/audio/ha-3.mp3?v=3" },
-  secret: { ig: "/audio/ig-6.mp3", ha: "/audio/ha-7.mp3?v=3" },
-  older: { ig: "/audio/ig-7.mp3", ha: "/audio/ha-8.mp3?v=3" },
-  see: { ha: "/audio/ha-4.mp3?v=3" },
+  "reg-who": { ig: "/audio/ig-1.mp3", ha: "/audio/ha-1.mp3?v=3", yo: "/audio/yo-1.mp3" },
+  "reg-where": { ig: "/audio/ig-2.mp3", ha: "/audio/ha-2.mp3?v=3", yo: "/audio/yo-2.mp3" },
+  "reg-bring": { ig: "/audio/ig-3.mp3", ha: "/audio/ha-5.mp3?v=3", yo: "/audio/yo-3.mp3" },
+  "pvc-collect": { ig: "/audio/ig-4.mp3", ha: "/audio/ha-6.mp3?v=3", yo: "/audio/yo-4.mp3" },
+  "pvc-lost": { ha: "/audio/ha-9.mp3", yo: "/audio/yo-5.mp3" },
+  "pvc-vote": { ha: "/audio/ha-10.mp3", yo: "/audio/yo-6.mp3" },
+  transfer: { ha: "/audio/ha-11.mp3", yo: "/audio/yo-7.mp3" },
+  unit: { ha: "/audio/ha-12.mp3", yo: "/audio/yo-8.mp3" },
+  hours: { ha: "/audio/ha-13.mp3", yo: "/audio/yo-9.mp3" },
+  steps: { ig: "/audio/ig-5.mp3", ha: "/audio/ha-3.mp3?v=3", yo: "/audio/yo-10.mp3" },
+  bvas: { ha: "/audio/ha-14.mp3", yo: "/audio/yo-11.mp3" },
+  secret: { ig: "/audio/ig-6.mp3", ha: "/audio/ha-7.mp3?v=3", yo: "/audio/yo-12.mp3" },
+  weather: { ha: "/audio/ha-15.mp3", yo: "/audio/yo-13.mp3" },
+  force: { ha: "/audio/ha-16.mp3", yo: "/audio/yo-14.mp3" },
+  assist: { ha: "/audio/ha-17.mp3", yo: "/audio/yo-15.mp3" },
+  women: { ha: "/audio/ha-18.mp3", yo: "/audio/yo-16.mp3" },
+  observers: { ha: "/audio/ha-19.mp3", yo: "/audio/yo-17.mp3" },
+  report: { ha: "/audio/ha-20.mp3", yo: "/audio/yo-18.mp3" },
+  older: { ig: "/audio/ig-7.mp3", ha: "/audio/ha-8.mp3?v=3", yo: "/audio/yo-19.mp3" },
+  see: { ha: "/audio/ha-4.mp3?v=3", yo: "/audio/yo-20.mp3" },
+  read: { ha: "/audio/ha-21.mp3", yo: "/audio/yo-21.mp3" },
+  walk: { ha: "/audio/ha-22.mp3", yo: "/audio/yo-22.mp3" },
 };
 
 export function Listen({ text, lang, clip }: { text: string; lang: Lang; clip?: string }) {
   const [on, setOn] = useState(false);
   const ref = useRef<HTMLAudioElement | null>(null);
   const spoken = lang === "en" || lang === "pcm";
-  // Recorded clips (Igbo and Hausa) play for their own language; English and Pidgin use the phone's voice.
+  // Recorded clips (Igbo, Hausa and Yoruba) play for their own language; English and Pidgin use the phone's voice.
   const src = clip ? CLIPS[clip]?.[lang] : undefined;
 
   useEffect(() => {

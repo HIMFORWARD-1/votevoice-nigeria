@@ -14,9 +14,10 @@ const ROWS = [
   ["Type", "Figtree and Fraunces, served by Google Fonts.", "SIL Open Font License"],
   ["Facts", "Short voter-education notes compiled for this demo from widely published public guidance. Not a copy of an institutional site.", "Original summary"],
   ["Database", "Supabase (Postgres) with row level security, when connected. Otherwise records stay on the device.", "Apache 2.0 / PostgreSQL"],
+  ["Voice models", "Meta MMS-TTS Yoruba (CC BY-NC 4.0), Murya multi-speaker Hausa by adab-tech (CC BY-NC-SA 4.0), Meta MMS speech recognition for checking.", "Non-commercial licences"],
   ["Starter data", "AI4Elections synthetic pack: claims, FAQ, incidents, polling units, accessibility survey.", "Hackathon starter, fictional"],
   ["Language model", "Google Gemini (most capable available model first, faster models as fallback) when GEMINI_API_KEY is set on the server. Without a key, answers come from saved facts. The key is never in the browser or this source tree.", "Provider terms"],
-  ["Speech", "English and Pidgin Listen uses the phone voice. Recorded Igbo and Hausa clips play on the key steps. Other Igbo, Hausa and Yoruba text shows Voice coming soon.", "Phone speech"],
+  ["Speech", "English and Pidgin Listen uses the phone voice. Igbo clips and eight Hausa clips are human recordings. Yoruba clips (male voice) are generated with Meta MMS-TTS, and the other Hausa clips (female voice) with the Murya Hausa voice model, then checked with speech recognition. Cards without a clip show Voice coming soon.", "Phone speech"],
 ];
 
 function CreditsPage() {

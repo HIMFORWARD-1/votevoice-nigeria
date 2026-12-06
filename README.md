@@ -66,7 +66,7 @@ Full details: [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md).
 See [docs/SAFETY_AND_LIMITATIONS.md](docs/SAFETY_AND_LIMITATIONS.md). Human oversight points: every rumour verdict is “for review”, results claims are never judged, the weekly brief is marked “review before use”, and incident rows are unverified citizen reports.
 
 ## Accessibility and languages
-English, Nigerian Pidgin, Igbo, Hausa and Yoruba. Phone voice for English and Pidgin, recorded Igbo and Hausa clips on key steps. Large text, high contrast, easy-words mode, keyboard and screen-reader labels (WCAG 2.1 AA as the target, not yet audited), low-data mode, offline saved facts and a printable community poster.
+English, Nigerian Pidgin, Igbo, Hausa and Yoruba. Phone voice for English and Pidgin. Recorded clips on 22 cards: Yoruba on all 22 (generated male voice), Hausa on all 22 (8 human recordings, 14 generated female voice), Igbo on 7 (human recordings, 15 still to record). See [docs/VOICE_CLIPS.md](docs/VOICE_CLIPS.md). Large text, high contrast, easy-words mode, keyboard and screen-reader labels (WCAG 2.1 AA as the target, not yet audited), low-data mode, offline saved facts and a printable community poster.
 
 ## Team and contributions
 Ugwu Tochi Peace – founder, product and health information lead (GitHub: HIMFORWARD-1), HIMFORWARD SYNAPTIX LIMITED, Enugu.

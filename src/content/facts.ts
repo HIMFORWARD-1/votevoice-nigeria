@@ -31,7 +31,7 @@ export const FACTS: Fact[] = [
       "You fit register to vote if you be Nigerian and you don reach 18 years. E free. No pay anybody.",
       "Ị nwere ike idebanye aha ịtụ vootu ma ị bụ onye Naijiria ma ị gafechaa afọ iri na asatọ. Ọ bụ n'efu. E nye onye ọ bụla ego.",
       "Za ka iya yin rajista idan kai ɗan Najeriya ne kuma ka kai shekara 18. Kyauta ce. Kada ka biya kowa.",
-      "O lè forúkọsílẹ̀ láti dìbò tí o bá jẹ́ ọmọ Naijiria tí o sì ti pé ọmọ ọdún 18. Ọ̀fẹ́ ni. Má ṣànwó fún ẹnikẹ́ni.",
+      "O lè forúkọsílẹ̀ láti dìbò tí o bá jẹ́ ọmọ Naijiria tí o sì ti pé ọmọ ọdún 18. Ọ̀fẹ́ ni. Má sanwó fún ẹnikẹ́ni.",
     ),
     asks: [
       p(
