@@ -13,7 +13,7 @@ const POINTS = [
   ["No account", "There is no login. The words of questions and forwarded messages are not stored, only their topic. Phone numbers are not asked for and are stripped if someone types a long number. Incident descriptions and photos stay on this device."],
   ["Secrets", "The Google Gemini key lives only in the server environment. The browser never receives it, and it is not in the source code."],
   ["Database", "The shared database accepts new anonymous rows only. Row level security blocks reading, editing or deleting raw rows from the app. Charts read merged counts through one function, and rows are deleted after 90 days."],
-  ["AI guard rails", "Gemini answers only from saved facts and confirmed INEC notices, must cite them, and refuses party questions. Any reply with banned words is thrown away and the saved fact is shown instead."],
+  ["AI guard rails", "Gemini answers primarily from saved facts and confirmed INEC notices with source citations, gives neutral general Nigerian electoral guidance when needed with an INEC verification reminder, and refuses partisan or non-election questions. Any reply with banned words is thrown away."],
   ["Headers", "The deployed app sends a content security policy, nosniff, a referrer policy, and HTTPS-only headers. The policy still allows the preview shell to load."],
 ];
 

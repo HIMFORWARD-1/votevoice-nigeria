@@ -16,7 +16,7 @@ const en = {
   rumourHint: "Paste a WhatsApp forward, an SMS, or a post.",
   askCta: "Ask VoteVoice",
   askHint:
-    "Type or tap the mic to ask about registration, your card, or election day. Answers come only from saved civic facts.",
+    "Type or tap the mic to ask about registration, your card, or election day. Answers use saved INEC facts first, plus neutral Nigerian electoral guidance.",
   micLimit: "Voice typing works in English and Pidgin only.",
   micOn: "Listening…",
   playing: "Playing…",
@@ -95,7 +95,7 @@ const pcm: Record<UiKey, string> = {
   rumourHint: "Paste WhatsApp forward, SMS, or post.",
   askCta: "Ask VoteVoice",
   askHint:
-    "Type or tap the mic to ask about registration, your card, or election day. Answer dey come only from saved civic facts.",
+    "Type or tap the mic to ask about registration, your card, or election day. Answer dey use saved INEC facts first, plus neutral Nigeria election guidance.",
   micLimit: "Voice typing dey work for English and Pidgin only.",
   micOn: "E dey listen…",
   playing: "E dey play…",
@@ -170,7 +170,7 @@ const ig: Record<UiKey, string> = {
   rumourHint: "Tapawa ozi WhatsApp, SMS, ma ọ bụ post.",
   askCta: "Jụọ VoteVoice",
   askHint:
-    "Dee ma ọ bụ pịa igwe okwu ka ị jụọ maka ndebanye aha, kaadị gị, ma ọ bụ ụbọchị ntuliaka. Azịza na-abịa naanị site na eziokwu obodo echekwara.",
+    "Dee ma ọ bụ pịa igwe okwu ka ị jụọ maka ndebanye aha, kaadị gị, ma ọ bụ ụbọchị ntuliaka. Azịza na-ebu ụzọ jiri eziokwu INEC echekwara, tinyere nduzi ntuliaka Naịjirịa na-adịghị ele mmadụ anya n'ihu.",
   micLimit: "Ide site n'olu na-arụ naanị n'English na Pidgin.",
   micOn: "Ọ na-ege ntị…",
   playing: "Ọ na-akpọ…",
@@ -246,7 +246,7 @@ const ha: Record<UiKey, string> = {
   rumourHint: "Manna saƙon WhatsApp, SMS, ko post.",
   askCta: "Tambayi VoteVoice",
   askHint:
-    "Rubuta ko danna makirufo don tambaya game da rajista, katin ka, ko ranar zaɓe. Amsoshi suna zuwa ne kawai daga abubuwan da aka ajiye.",
+    "Rubuta ko danna makirufo don tambaya game da rajista, katin ka, ko ranar zaɓe. Amsoshi suna fara amfani da bayanan INEC da aka ajiye, tare da jagorar zaɓen Najeriya marar nuna banbanci.",
   micLimit: "Rubutu da murya yana aiki ne kawai a English da Pidgin.",
   micOn: "Yana sauraro…",
   playing: "Yana kunna…",
@@ -322,7 +322,7 @@ const yo: Record<UiKey, string> = {
   rumourHint: "Lẹ̀ ìròyìn WhatsApp, SMS, tàbí ìfiránṣẹ́.",
   askCta: "Béèrè lọ́wọ́ VoteVoice",
   askHint:
-    "Kọ ọ̀rọ̀ tàbí tẹ gbohùngbohùn láti béèrè nípa ìforúkọsílẹ̀, káàdì rẹ, tàbí ọjọ́ ìdìbò. Ìdáhùn ń wá láti inú àwọn òtítọ́ tí a fi pamọ́ nìkan.",
+    "Kọ ọ̀rọ̀ tàbí tẹ gbohùngbohùn láti béèrè nípa ìforúkọsílẹ̀, káàdì rẹ, tàbí ọjọ́ ìdìbò. Ìdáhùn máa ń lo òtítọ́ INEC tí a fi pamọ́ ní àkọ́kọ́, pẹ̀lú ìtọ́sọ́nà ìdìbò Nàìjíríà tí kò ṣe ojúsàájú.",
   micLimit: "Kíkọ pẹ̀lú ohùn ń ṣiṣẹ́ ní English àti Pidgin nìkan.",
   micOn: "Ó ń gbọ́…",
   playing: "Ó ń ka…",
