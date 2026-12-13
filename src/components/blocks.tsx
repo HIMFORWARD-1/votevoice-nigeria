@@ -52,7 +52,7 @@ export function speak(text: string, lang: Lang, onDone?: () => void) {
   synth.resume();
 }
 
-// Recorded voice clips by card id. ig-1..ig-7 and the first eight Hausa clips are human recordings; ig-gen-* are generated (YarnGPT, female);
+// Recorded voice clips by card id. ig-1..ig-7 and the first eight Hausa clips are human recordings; ig-gen-* are generated (Gemini TTS, female voice Achernar, ASR-checked);
 // Pidgin pcm-* are generated (Meta MMS pcm, male);
 // Yoruba (male voice, Meta MMS) and the other Hausa clips (female voice, YarnGPT) are generated. See docs/VOICE_CLIPS.md.
 const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
@@ -81,21 +81,21 @@ const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
     yo: "/audio/yo-4.mp3",
   },
   "pvc-lost": {
-    ig: "/audio/ig-gen-pvc-lost.mp3",
+    ig: "/audio/ig-gen-pvc-lost.mp3?v=4",
     pcm: "/audio/pcm-5.mp3",
     ha: "/audio/ha-9.mp3",
     yo: "/audio/yo-5.mp3",
   },
-  "pvc-vote": { pcm: "/audio/pcm-6.mp3", ha: "/audio/ha-10.mp3", yo: "/audio/yo-6.mp3" },
+  "pvc-vote": { ig: "/audio/ig-gen-pvc-vote.mp3?v=4", pcm: "/audio/pcm-6.mp3", ha: "/audio/ha-10.mp3", yo: "/audio/yo-6.mp3" },
   transfer: {
-    ig: "/audio/ig-gen-transfer.mp3",
+    ig: "/audio/ig-gen-transfer.mp3?v=4",
     pcm: "/audio/pcm-7.mp3",
     ha: "/audio/ha-11.mp3",
     yo: "/audio/yo-7.mp3",
   },
-  unit: { pcm: "/audio/pcm-8.mp3", ha: "/audio/ha-12.mp3", yo: "/audio/yo-8.mp3" },
+  unit: { ig: "/audio/ig-gen-unit.mp3?v=4", pcm: "/audio/pcm-8.mp3", ha: "/audio/ha-12.mp3", yo: "/audio/yo-8.mp3" },
   hours: {
-    ig: "/audio/ig-gen-hours.mp3",
+    ig: "/audio/ig-gen-hours.mp3?v=4",
     pcm: "/audio/pcm-9.mp3",
     ha: "/audio/ha-13.mp3",
     yo: "/audio/yo-9.mp3",
@@ -107,7 +107,7 @@ const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
     yo: "/audio/yo-10.mp3",
   },
   bvas: {
-    ig: "/audio/ig-gen-bvas.mp3",
+    ig: "/audio/ig-gen-bvas.mp3?v=4",
     pcm: "/audio/pcm-11.mp3",
     ha: "/audio/ha-14.mp3",
     yo: "/audio/yo-11.mp3",
@@ -119,30 +119,30 @@ const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
     yo: "/audio/yo-12.mp3",
   },
   weather: {
-    ig: "/audio/ig-gen-weather.mp3",
+    ig: "/audio/ig-gen-weather.mp3?v=4",
     pcm: "/audio/pcm-13.mp3",
     ha: "/audio/ha-15.mp3",
     yo: "/audio/yo-13.mp3",
   },
-  force: { ig: "/audio/ig-gen-force.mp3", pcm: "/audio/pcm-14.mp3", ha: "/audio/ha-16.mp3", yo: "/audio/yo-14.mp3" },
-  assist: { ig: "/audio/ig-gen-assist.mp3", pcm: "/audio/pcm-15.mp3", ha: "/audio/ha-17.mp3", yo: "/audio/yo-15.mp3" },
-  women: { ig: "/audio/ig-gen-women.mp3", pcm: "/audio/pcm-16.mp3", ha: "/audio/ha-18.mp3", yo: "/audio/yo-16.mp3" },
-  observers: { ig: "/audio/ig-gen-observers.mp3", pcm: "/audio/pcm-17.mp3", ha: "/audio/ha-19.mp3", yo: "/audio/yo-17.mp3" },
-  report: { ig: "/audio/ig-gen-report.mp3", pcm: "/audio/pcm-18.mp3", ha: "/audio/ha-20.mp3", yo: "/audio/yo-18.mp3" },
+  force: { ig: "/audio/ig-gen-force.mp3?v=4", pcm: "/audio/pcm-14.mp3", ha: "/audio/ha-16.mp3", yo: "/audio/yo-14.mp3" },
+  assist: { ig: "/audio/ig-gen-assist.mp3?v=4", pcm: "/audio/pcm-15.mp3", ha: "/audio/ha-17.mp3", yo: "/audio/yo-15.mp3" },
+  women: { ig: "/audio/ig-gen-women.mp3?v=4", pcm: "/audio/pcm-16.mp3", ha: "/audio/ha-18.mp3", yo: "/audio/yo-16.mp3" },
+  observers: { ig: "/audio/ig-gen-observers.mp3?v=4", pcm: "/audio/pcm-17.mp3", ha: "/audio/ha-19.mp3", yo: "/audio/yo-17.mp3" },
+  report: { ig: "/audio/ig-gen-report.mp3?v=4", pcm: "/audio/pcm-18.mp3", ha: "/audio/ha-20.mp3", yo: "/audio/yo-18.mp3" },
   older: {
     pcm: "/audio/pcm-19.mp3",
     ig: "/audio/ig-7.mp3",
     ha: "/audio/ha-8.mp3?v=3",
     yo: "/audio/yo-19.mp3",
   },
-  see: { pcm: "/audio/pcm-20.mp3", ha: "/audio/ha-4.mp3?v=3", yo: "/audio/yo-20.mp3" },
+  see: { ig: "/audio/ig-gen-see.mp3?v=4", pcm: "/audio/pcm-20.mp3", ha: "/audio/ha-4.mp3?v=3", yo: "/audio/yo-20.mp3" },
   read: {
-    ig: "/audio/ig-gen-read.mp3",
+    ig: "/audio/ig-gen-read.mp3?v=4",
     pcm: "/audio/pcm-21.mp3",
     ha: "/audio/ha-21.mp3",
     yo: "/audio/yo-21.mp3",
   },
-  walk: { ig: "/audio/ig-gen-walk.mp3", pcm: "/audio/pcm-22.mp3", ha: "/audio/ha-22.mp3", yo: "/audio/yo-22.mp3" },
+  walk: { ig: "/audio/ig-gen-walk.mp3?v=4", pcm: "/audio/pcm-22.mp3", ha: "/audio/ha-22.mp3", yo: "/audio/yo-22.mp3" },
 };
 
 /** Stable key for a spoken text, so a recorded clip can be matched to the exact words on screen. */

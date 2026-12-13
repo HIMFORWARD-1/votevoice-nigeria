@@ -16,7 +16,7 @@ See EVALUATION_REPORT.md. The results CSV rules found all 42 injected anomalies 
 A templated sibling can make a new wording look settled when it is only similar. A person can be harmed if a “true” badge is read as an official clearance. The screen says it is not a ruling. False negatives become “not sure”, which delays a correction but avoids a wrongful false stamp.
 
 ## Fairness and bias
-Pidgin is in the claim file. Igbo, Hausa and Yoruba questions rely on the education notes and may abstain more often. Voice output uses the phone voice for English and Pidgin, human Igbo and Hausa recordings, and generated Yoruba (Meta MMS-TTS) and Hausa (Murya) clips checked with MMS speech recognition (mean character error about 6%); see VOICE_CLIPS.md. Gemini output in Igbo, Hausa and Yoruba needs native-speaker review.
+Pidgin is in the claim file. Igbo, Hausa and Yoruba questions rely on the education notes and may abstain more often. Voice output uses the phone voice for English and Pidgin, human Igbo and Hausa recordings, and generated Igbo (Gemini TTS), Yoruba (Meta MMS-TTS) and Hausa (Murya) clips checked with MMS speech recognition (mean character error about 6% for Yoruba and Hausa, about 10% for Igbo); see VOICE_CLIPS.md. Gemini output in Igbo, Hausa and Yoruba needs native-speaker review.
 
 ## Uncertainty and abstention
 Confidence is a scaled match score, reduced when the top two claims are close. Below 0.42 the app abstains. False and unverifiable labels always go to review.
