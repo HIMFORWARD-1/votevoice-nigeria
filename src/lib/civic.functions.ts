@@ -190,7 +190,7 @@ export const askServer = createServerFn({ method: "POST" })
         model: chat!.model,
       };
     }
-    if (parsed?.abstain && local.abstained) {
+    if (parsed?.abstain) {
       void log({ kind: "event", event: "ask_gap", language: lang, topic: "gap" });
       return refuse(say(DONT_KNOW, lang), "gap", [], true);
     }
