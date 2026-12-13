@@ -54,7 +54,7 @@ export function speak(text: string, lang: Lang, onDone?: () => void) {
 
 // Recorded voice clips by card id. ig-1..ig-7 and the first eight Hausa clips are human recordings; ig-gen-* are generated (Gemini TTS, female voice Achernar, ASR-checked);
 // Pidgin pcm-* are generated (Meta MMS pcm, male);
-// Yoruba (male voice, Meta MMS) and the other Hausa clips (female voice, YarnGPT) are generated. See docs/VOICE_CLIPS.md.
+// Yoruba (male voice, Meta MMS) and the other Hausa clips (female voice, Murya / Gemini TTS) are generated. See docs/VOICE_CLIPS.md.
 const CLIPS: Record<string, Partial<Record<Lang, string>>> = {
   "reg-who": {
     pcm: "/audio/pcm-1.mp3",

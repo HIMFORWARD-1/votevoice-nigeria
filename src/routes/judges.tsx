@@ -31,8 +31,8 @@ function JudgesPage() {
             <strong>{status == null ? "checking…" : status.ai ? "connected (server-side key)" : "not connected – answers come from saved facts"}</strong>
           </li>
           <li>
-            Shared database (Supabase):{" "}
-            <strong>{status == null ? "checking…" : status.database ? "connected" : "not connected – records stay on each device"}</strong>
+            Record storage:{" "}
+            <strong>{status == null ? "checking…" : status.database ? "shared anonymous database (Supabase) connected" : "on-device private storage active (optional Supabase Postgres with RLS supported)"}</strong>
           </li>
         </ul>
       </section>
@@ -45,7 +45,7 @@ function JudgesPage() {
         <h2 className="mt-4 font-serif text-xl">Solution</h2>
         <p className="mt-2">
           VoteVoice Nigeria explains each step in English, Pidgin, Igbo, Hausa and Yoruba, with voice, large text and low-data mode. Google Gemini answers
-          questions grounded only on saved voter-education facts and confirmed INEC notices, checks forwarded rumours with neutral labels, and explains
+          questions grounded primarily on saved voter-education facts and confirmed INEC notices (plus neutral general Nigerian electoral guidance), checks forwarded rumours with neutral labels, and explains
           result-sheet checks in plain words. It never takes a side and never declares results.
         </p>
       </section>
@@ -94,7 +94,7 @@ function JudgesPage() {
             brief) and the <Link className={linkClass} to="/result-check">Result Sheet Checker</Link>.
           </li>
           <li>
-            Inclusion: five languages, Listen buttons, Yoruba and Hausa voice clips on every guide card and Igbo recordings on key steps, large text, high contrast, easy words, low-data mode,{" "}
+            Inclusion: five languages, Listen buttons, voice clips across Pidgin, Igbo (7 human recordings plus 28 Gemini native-audio clips), Hausa and Yoruba guide cards, large text, high contrast, easy words, low-data mode,{" "}
             <Link className={linkClass} to="/practice">practice voting</Link>, the <Link className={linkClass} to="/poster">community poster</Link> and{" "}
             <Link className={linkClass} to="/inclusion">extra support</Link>.
           </li>
