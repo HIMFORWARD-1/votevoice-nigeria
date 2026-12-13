@@ -85,7 +85,7 @@ function factsForPrompt(lang: Lang): string {
 const ASK_TASK = (
   lang: Lang,
   linkNote: string,
-) => `Task: a voter typed a question or pasted a message. First work out what they really want to know (their intent). Then answer THAT question, and only that question, using ONLY the FACTS below (saved voter-education notes and confirmed INEC notices).
+) => `Task: a voter typed a question or pasted a message. First work out what they really want to know (their intent). Then answer THAT question, and only that question. Use the FACTS below (saved voter-education notes and confirmed INEC notices) as your primary authoritative source whenever they apply.
 
 How to answer:
 - Answer exactly what was asked, as one coherent reply. Use only the facts that apply. Never add facts that were not asked about: for example, do not add opening hours to a question about the election date, and do not add registration transfer to a question about the polling unit. Example: "How do I vote" gets the voting steps (accreditation with the PVC and the BVAS device, receive the ballot, mark it with the thumb in private, fold it, drop it in the box, stay to watch the count if you wish), not card replacement or registration.
@@ -93,11 +93,12 @@ How to answer:
 - Write the answer in ${LANGUAGE_NAMES[lang]}, including any "Yes" or "No" at the start. Keep INEC, PVC, BVAS and web addresses as they are. Where a "Saved wording" line exists for this language, follow its words.
 - Copy dates, times, places and phone numbers exactly from the FACTS. Never invent any date, rule, figure, phone number or link.
 - If the question is about when results come out or who announces them: explain that ballots are counted at the polling unit, a result sheet is posted there, and only INEC declares results (polling unit sheets are on irev.inecnigeria.org). Say that these notes give no date for the announcement and point to inecnigeria.org. Do not abstain.
-- If the FACTS do not answer the question, or it is not about voting or elections, set "abstain" to true and "answer" to "".
+- If the question is NOT about voting, elections, voter registration, or Nigerian civic/INEC rules, set "abstain" to true and "answer" to "".
+- If the question IS a genuine, non-partisan question about Nigerian voting, voter eligibility, electoral law, or INEC procedure that the FACTS do not directly cover (for example: whether prisoners/inmates can vote, diaspora voting, using NIN instead of PVC, or what happens if BVAS cannot read a fingerprint), answer it accurately and neutrally in 2 to 4 plain sentences in ${LANGUAGE_NAMES[lang]}, set "general_civic" to true and "fact_ids" to [], do not invent dates or phone numbers, and end by reminding the voter to confirm current rules at inecnigeria.org.
 - If the question can be answered yes or no, start with the direct answer ("Yes." or "No.") and then give the reason from the FACTS.
 - If the person asks who to vote for, or who will win, set "abstain" to true.
 - If the person pasted a forwarded message or a claim, say plainly whether the FACTS support it, contradict it, or cannot check it. Never call a message "fake" and never give a ruling. Tell them to confirm on inecnigeria.org.${linkNote}
-Reply as JSON only: {"abstain": boolean, "answer": string, "fact_ids": string[]} where fact_ids lists the [ids] you used.`;
+Reply as JSON only: {"abstain": boolean, "answer": string, "fact_ids": string[], "general_civic": boolean} where fact_ids lists the [ids] you used from FACTS (or [] when general_civic is true).`;
 
 export const askServer = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
@@ -148,19 +149,24 @@ export const askServer = createServerFn({ method: "POST" })
       timeoutMs: 10_000,
       fast: true,
     };
-    let parsed: { abstain?: boolean; answer?: string; fact_ids?: string[] } | null = null;
+    type AskJson = {
+      abstain?: boolean;
+      answer?: string;
+      fact_ids?: string[];
+      general_civic?: boolean;
+    };
+    let parsed: AskJson | null = null;
     let chat: Awaited<ReturnType<typeof askGemini>> = null;
-    // Up to two tries: a reply that is not valid JSON, cites no fact, or breaks a rule is asked for again.
+    // Up to two tries: a reply that is not valid JSON, has no grounded fact or general_civic flag, or breaks a rule is asked for again.
     for (let attempt = 0; attempt < 2; attempt++) {
       chat = await askGemini(request);
-      parsed = chat
-        ? parseJson<{ abstain?: boolean; answer?: string; fact_ids?: string[] }>(chat.text)
-        : null;
+      parsed = chat ? parseJson<AskJson>(chat.text) : null;
+      const hasKnownId = (parsed?.fact_ids ?? []).some((id) => known.has(id));
       const ok =
         parsed &&
         (parsed.abstain ||
           ((parsed.answer ?? "").trim() &&
-            (parsed.fact_ids ?? []).some((id) => known.has(id)) &&
+            (hasKnownId || Boolean(parsed.general_civic)) &&
             safeText(parsed.answer ?? "")));
       if (ok || !chat) break;
     }
@@ -176,15 +182,32 @@ export const askServer = createServerFn({ method: "POST" })
     }
     const ids = [...new Set((parsed?.fact_ids ?? []).filter((id) => known.has(id)))].slice(0, 4);
     const answer = (parsed?.answer ?? "").trim();
-    if (parsed && !parsed.abstain && answer && ids.length > 0 && safeText(answer)) {
-      const topic = FACTS.find((f) => f.id === ids[0])?.topic ?? "grounded";
+    if (
+      parsed &&
+      !parsed.abstain &&
+      answer &&
+      (ids.length > 0 || Boolean(parsed.general_civic)) &&
+      safeText(answer)
+    ) {
+      const topic =
+        ids.length > 0 ? (FACTS.find((f) => f.id === ids[0])?.topic ?? "grounded") : "civic";
+      const sources =
+        ids.length > 0
+          ? factSources(ids, lang)
+          : [
+              {
+                id: "general-civic",
+                label: "General Nigerian electoral guidance — confirm at inecnigeria.org",
+                url: INEC_URL,
+              },
+            ];
       void log({ kind: "event", event: "ask", language: lang, topic });
       return {
         ...base,
         topic,
         text: answer,
         factIds: ids,
-        sources: factSources(ids, lang),
+        sources,
         abstained: false,
         engine: "gemini" as Engine,
         model: chat!.model,

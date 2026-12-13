@@ -7,11 +7,11 @@
  */
 
 const DEFAULT_MODELS = [
+  "gemini-3.6-flash",
+  "gemini-flash-lite-latest",
   "gemini-pro-latest",
   "gemini-3.1-pro-preview",
-  "gemini-3.6-flash",
   "gemini-3-flash-preview",
-  "gemini-flash-lite-latest",
 ];
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
