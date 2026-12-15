@@ -70,7 +70,7 @@ function JudgesPage() {
             cards, a plain-language explanation, Listen, and optional photo details read on the phone.
           </li>
           <li>
-            <Link className={linkClass} to="/insights">Insights</Link>: live counts from stored records, then press “Try the synthetic results file” to analyse
+            <Link className={linkClass} to="/insights">Insights</Link>: live counts from the shared Supabase database (every user and device), then press “Try the synthetic results file” to analyse
             900 polling units in the browser and download the flagged rows.
           </li>
           <li>
@@ -90,7 +90,7 @@ function JudgesPage() {
             on dated facts with sources, and an “I don’t know” instead of a guess.
           </li>
           <li>
-            Data analysis: <Link className={linkClass} to="/insights">Insights</Link> (live counts, CSV results analysis, synthetic starter-pack trends, AI weekly
+            Data analysis: <Link className={linkClass} to="/insights">Insights</Link> (live counts from the shared Supabase database, CSV results analysis, synthetic starter-pack trends, AI weekly
             brief) and the <Link className={linkClass} to="/result-check">Result Sheet Checker</Link>.
           </li>
           <li>
