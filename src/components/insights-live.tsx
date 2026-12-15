@@ -32,7 +32,7 @@ export function LiveInsights({ onStats }: { onStats?: (stats: LiveStats) => void
       ? "Source: the shared anonymous database (last 90 days, all users). Practice and sample entries are left out."
       : database
         ? "The shared database could not be reached, so these are the records saved on this device."
-        : "Source: anonymous records saved privately on this device (optional shared Supabase database supported when configured).";
+        : "Source: anonymous records saved on this device.";
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="live-title">

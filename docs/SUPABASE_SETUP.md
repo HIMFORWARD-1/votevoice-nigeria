@@ -1,6 +1,6 @@
 # Connecting the shared database (Supabase)
 
-VoteVoice Nigeria works without a database: records are kept in the browser's local storage and the Insights page says “This device”. Connecting Supabase makes Insights show everyone's anonymous counts.
+VoteVoice Nigeria saves anonymous records to a shared Supabase database so Insights shows everyone's counts. If the database cannot be reached, records stay in the browser's local storage and Insights says “This device”. The project URL and public publishable key are built in as defaults; SUPABASE_URL and SUPABASE_ANON_KEY override them. Run supabase/schema.sql once in the SQL Editor.
 
 1. Sign in at supabase.com and create a free project (region: closest to Nigeria, for example eu-west).
 2. In the project, open **SQL Editor → New query**, paste the whole of `supabase/migrations/0001_votevoice_schema.sql` and press **Run**. It creates four tables, turns on row level security, and adds two functions.

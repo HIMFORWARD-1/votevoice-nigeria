@@ -13,12 +13,12 @@ function PrivacyPage() {
       <article className="rounded-card border border-line bg-card p-4 leading-relaxed">
         <p>What we collect: nothing that names you. There is no login. We never ask for your name, phone number, VIN, PVC number or NIN, and long numbers you type are removed.</p>
         <p className="mt-3">
-          Kept in the shared database (when it is connected): anonymous counts only. For an incident: the category, state, LGA and hour. For a result sheet
+          Kept in the shared database: anonymous records only. For an incident: the category, state, LGA and hour. For a result sheet
           check: the figures and which checks passed, never party names or the photo. For a rumour check: the topic and the label, never the message. For a
           question: the topic and language, never the words. Small state groups are merged so no one can be singled out.
         </p>
         <p className="mt-3">
-          Kept on this device only: reading options, ticked steps, incident descriptions and photos, and a copy of your own anonymous records. Photos are
+          Kept on this device only: reading options, ticked steps, incident descriptions and photos, and a copy of your own anonymous records (also used if the shared database cannot be reached). Photos are
           read on the phone and are never uploaded.
         </p>
         <p className="mt-3">

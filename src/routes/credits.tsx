@@ -13,7 +13,7 @@ const ROWS = [
   ["Pictures", "Original illustrations made for this prototype. No electoral emblem.", "Original, prototype use"],
   ["Type", "Figtree and Fraunces, served by Google Fonts.", "SIL Open Font License"],
   ["Facts", "Short voter-education notes compiled for this demo from widely published public guidance. Not a copy of an institutional site.", "Original summary"],
-  ["Storage & optional database", "Privacy-first on-device storage by default, with optional Supabase (Postgres + row level security) supported for shared anonymous counts.", "Apache 2.0 / PostgreSQL"],
+  ["Storage & optional database", "Supabase (Postgres with row level security) keeps the shared anonymous records, so counts show for everyone. If it cannot be reached, records are kept on the device instead.", "Apache 2.0 / PostgreSQL"],
   ["Voice models", "Google Gemini native-audio TTS (Igbo female voice), Meta MMS-TTS Yoruba and Nigerian Pidgin (CC BY-NC 4.0), Murya multi-speaker Hausa by adab-tech (CC BY-NC-SA 4.0), Meta MMS speech recognition for checking.", "Provider terms / non-commercial licences"],
   ["Starter data", "AI4Elections synthetic pack: claims, FAQ, incidents, polling units, accessibility survey.", "Hackathon starter, fictional"],
   ["Language model", "Google Gemini (fast Flash models first for live answers, with fallback models) when GEMINI_API_KEY is set on the server. Without a key, answers come from saved facts. The key is never in the browser or this source tree.", "Provider terms"],

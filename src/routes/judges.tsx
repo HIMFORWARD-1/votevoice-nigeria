@@ -32,7 +32,7 @@ function JudgesPage() {
           </li>
           <li>
             Record storage:{" "}
-            <strong>{status == null ? "checking…" : status.database ? "shared anonymous database (Supabase) connected" : "on-device private storage active (optional Supabase Postgres with RLS supported)"}</strong>
+            <strong>{status == null ? "checking…" : status.database ? "shared anonymous database (Supabase) connected" : "not connected – records are kept on this device"}</strong>
           </li>
         </ul>
       </section>

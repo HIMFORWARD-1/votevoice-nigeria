@@ -15,7 +15,7 @@ function SafetyPage() {
         <li>The language model stays strictly neutral and never endorses a party, names a winner, or invents dates, phone numbers, or vote counts. Any reply that breaks those rules is thrown away.</li>
         <li>The app refuses requests to write campaign material, to say who to vote for, or to predict a result.</li>
         <li>A rumour is not labelled false by the model alone. A close “false” note in the synthetic pack is sent to the human review queue.</li>
-        <li>Every AI reply has “Report a wrong answer”. Only the category is counted, not the question text, on this device.</li>
+        <li>Every AI reply has “Report a wrong answer”. Only the category is counted, not the question text.</li>
         <li>In the full version, a trained reviewer will check this. This prototype does not send notes to a call centre.</li>
       </ul>
     </div>
